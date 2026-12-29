@@ -1,0 +1,119 @@
+<div class="container">
+
+  <header class="header">
+
+    <h1>Angular Lifecycle Methods</h1>
+
+    <p>Student Management - WTN Day 28</p>
+
+  </header>
+
+  <section class="panel">
+
+    <h2>Parent Component Controls</h2>
+
+    <p>
+
+      Selected Department:
+
+      <strong>{{ selectedDepartment }}</strong>
+
+    </p>
+
+    <div class="buttons">
+
+      <button (click)="changeDepartment('All')">
+        All Students
+      </button>
+
+      <button (click)="changeDepartment('CSE')">
+        CSE
+      </button>
+
+      <button (click)="changeDepartment('AI & DS')">
+        AI &amp; DS
+      </button>
+
+      <button (click)="changeDepartment('ECE')">
+        ECE
+      </button>
+
+      <button (click)="changeDepartment('IT')">
+        IT
+      </button>
+
+    </div>
+
+    <button
+      class="toggle"
+      (click)="toggleComponent()"
+    >
+
+      {{ showStudent
+      ? 'Destroy Student Component'
+      : 'Create Student Component' }}
+
+    </button>
+
+  </section>
+
+  @if (showStudent) {
+
+    <app-student [department]="selectedDepartment">
+
+      <p class="projected-content">
+        This content is supplied by the Parent Component.
+      </p>
+
+    </app-student>
+
+  } @else {
+
+    <section class="destroyed">
+
+      <h2>Student Component Removed</h2>
+
+      <p>
+
+        ngOnDestroy() is responsible for stopping
+        the component timer and performing cleanup.
+
+      </p>
+
+      <p>
+
+        Click Create Student Component to initialize it again.
+
+      </p>
+
+    </section>
+
+  }
+
+  <section class="instructions">
+
+    <h2>Observe Lifecycle Methods</h2>
+
+    <ol>
+
+      <li>Open the browser Developer Tools using F12.</li>
+
+      <li>Select the Console tab.</li>
+
+      <li>Refresh the application to observe initialization.</li>
+
+      <li>Change the department to observe input changes.</li>
+
+      <li>Destroy the component to observe cleanup.</li>
+
+    </ol>
+
+  </section>
+
+  <footer>
+
+    WTN Day 28 - Angular Lifecycle Methods
+
+  </footer>
+
+</div>

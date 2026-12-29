@@ -1,0 +1,251 @@
+.review-form {
+  margin-top: 26px;
+  padding: 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.review-form h3 {
+  margin: 0 0 22px;
+  color: #0f172a;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.review-form label {
+  display: block;
+  margin-bottom: 12px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.review-star-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 24px;
+}
+
+.review-star-picker button {
+  display: inline-flex;
+  padding: 3px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.review-star-picker button:hover {
+  transform: scale(1.15);
+}
+
+.review-star-picker button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.review-star-picker span {
+  margin-left: 10px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.review-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  padding: 15px;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+
+.review-form textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.review-character-count {
+  margin-top: 7px;
+  text-align: right;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.review-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.review-submit-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 13px 23px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.review-submit-button:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.review-submit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.review-cancel-button {
+  padding: 12px 20px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-login-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-top: 25px;
+  padding: 23px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+}
+
+.review-login-box h3 {
+  margin: 0 0 8px;
+  color: #0f172a;
+  font-size: 17px;
+}
+
+.review-login-box p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.review-owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.review-owner-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-owner-actions .review-delete-button {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.review-owner-actions button:disabled,
+.review-cancel-button:disabled,
+.review-star-picker button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.own-review-label {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #dbeafe;
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.review-success,
+.review-error {
+  margin-top: 20px;
+  padding: 14px 17px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.review-success {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.review-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+@media (max-width: 540px) {
+  .review-form {
+    padding: 18px;
+  }
+
+  .review-login-box {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .review-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .review-star-picker {
+    gap: 3px;
+  }
+
+  .review-star-picker span {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  .own-review-label {
+    display: block;
+    width: fit-content;
+    margin: 5px 0 0;
+  }
+}

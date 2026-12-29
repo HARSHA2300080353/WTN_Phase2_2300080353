@@ -1,0 +1,14 @@
+package com.shopverse.payment.entity;
+
+public enum TransactionType {
+
+    PAYMENT_CREATED,
+    PAYMENT_AUTHORIZED,
+    PAYMENT_VERIFIED,
+    PAYMENT_SUCCESS,
+    PAYMENT_FAILED,
+    ORDER_SYNC_PENDING,
+    ORDER_SYNC_COMPLETED,
+    REFUND_INITIATED,
+    REFUND_COMPLETED
+}

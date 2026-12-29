@@ -1,0 +1,594 @@
+{
+  "info": {
+    "name": "WTN Day 13",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:18080/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Register student",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentName\": \"Harsha\",\n  \"email\": \"harsha-{{run}}@example.org\",\n  \"department\": \"CSE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"run\",String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Generated ID\",()=>pm.expect(pm.response.json().id).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"sid\",pm.response.json().id);",
+              "pm.test(\"Check studentName\",()=>pm.expect(String(pm.response.json().studentName)).to.eql(\"Harsha\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate email",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentName\": \"Harsha\",\n  \"email\": \"harsha-{{run}}@example.org\",\n  \"department\": \"CSE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid email",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentName\": \"Harsha\",\n  \"email\": \"bad\",\n  \"department\": \"CSE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Blank name",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentName\": \" \",\n  \"email\": \"harsha-{{run}}@example.org\",\n  \"department\": \"CSE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read student",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/students/{{sid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check department\",()=>pm.expect(String(pm.response.json().department)).to.eql(\"CSE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change department",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/students/{{sid}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentName\": \"Harsha\",\n  \"email\": \"harsha-{{run}}@example.org\",\n  \"department\": \"AIDS\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check department\",()=>pm.expect(String(pm.response.json().department)).to.eql(\"AIDS\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add course",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/courses",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"courseName\": \"Spring-{{run}}\",\n  \"credits\": 4\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Generated ID\",()=>pm.expect(pm.response.json().id).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"cid\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read course",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/courses/{{cid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check credits\",()=>pm.expect(String(pm.response.json().credits)).to.eql(\"4\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change credits",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/courses/{{cid}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"courseName\": \"Spring-{{run}}\",\n  \"credits\": 3\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check credits\",()=>pm.expect(String(pm.response.json().credits)).to.eql(\"3\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Course lookup via student service",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/students/catalog",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check available\",()=>pm.expect(String(pm.response.json().available)).to.eql(\"true\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record marks",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/marks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{sid}}\",\n  \"courseId\": \"{{cid}}\",\n  \"marks\": 88\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Generated ID\",()=>pm.expect(pm.response.json().id).to.be.a(\"string\"));",
+              "pm.collectionVariables.set(\"mid\",pm.response.json().id);",
+              "pm.test(\"Check marks\",()=>pm.expect(String(pm.response.json().marks)).to.eql(\"88\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Above maximum",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/marks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{sid}}\",\n  \"courseId\": \"{{cid}}\",\n  \"marks\": 101\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Below minimum",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/marks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{sid}}\",\n  \"courseId\": \"{{cid}}\",\n  \"marks\": -1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read marks",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/marks/{{mid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check marks\",()=>pm.expect(String(pm.response.json().marks)).to.eql(\"88\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update marks",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/marks/{{mid}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"{{sid}}\",\n  \"courseId\": \"{{cid}}\",\n  \"marks\": 100\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Check marks\",()=>pm.expect(String(pm.response.json().marks)).to.eql(\"100\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List students",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/students",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List courses",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/courses",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List marks",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/marks",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kafka registration received",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/marks/registrations",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Student registered\",()=>pm.expect(pm.response.json().some(x=>x.studentId===pm.collectionVariables.get(\"sid\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prevent deleting student with marks",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/students/{{sid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete marks",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/marks/{{mid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete courses",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/courses/{{cid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete students",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/students/{{sid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deleted student",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/students/{{sid}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

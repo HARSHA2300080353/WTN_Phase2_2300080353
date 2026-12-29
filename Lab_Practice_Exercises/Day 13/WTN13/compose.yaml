@@ -1,0 +1,180 @@
+name: wtn13isolated
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: campus
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: day13_local
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    volumes:
+    - dbdata:/var/lib/mysql
+    - ./sql/01-schema.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -ulab campus -e 'SELECT id FROM students LIMIT 1'
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  broker:
+    image: apache/kafka:3.9.1
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: '0'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+    volumes:
+    - events:/var/lib/kafka/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - /opt/kafka/bin/kafka-topics.sh --bootstrap-server broker:9092 --list > /dev/null
+      interval: 30s
+      start_period: 25s
+      timeout: 20s
+      retries: 8
+    depends_on:
+      storage:
+        condition: service_completed_successfully
+  registry:
+    image: wtn13-local-lab:v1
+    pull_policy: never
+    command:
+    - java
+    - -Xms48m
+    - -Xmx256m
+    - -jar
+    - /lab/registry.jar
+    ports:
+    - 127.0.0.1:18761:8080
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - echo > /dev/tcp/localhost/8080
+      interval: 5s
+      retries: 40
+      timeout: 3s
+  gateway:
+    image: wtn13-local-lab:v1
+    pull_policy: never
+    command:
+    - java
+    - -Xms48m
+    - -Xmx256m
+    - -jar
+    - /lab/gateway.jar
+    ports:
+    - 127.0.0.1:18080:8080
+    depends_on:
+      registry:
+        condition: service_healthy
+  students:
+    image: wtn13-local-lab:v1
+    pull_policy: never
+    command:
+    - java
+    - -Xms48m
+    - -Xmx256m
+    - -jar
+    - /lab/students.jar
+    ports:
+    - 127.0.0.1:18081:8080
+    depends_on:
+      registry:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+      topic:
+        condition: service_completed_successfully
+  courses:
+    image: wtn13-local-lab:v1
+    pull_policy: never
+    command:
+    - java
+    - -Xms48m
+    - -Xmx256m
+    - -jar
+    - /lab/courses.jar
+    ports:
+    - 127.0.0.1:18082:8080
+    depends_on:
+      registry:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+  marks:
+    image: wtn13-local-lab:v1
+    pull_policy: never
+    command:
+    - java
+    - -Xms48m
+    - -Xmx256m
+    - -jar
+    - /lab/marks.jar
+    ports:
+    - 127.0.0.1:18083:8080
+    depends_on:
+      registry:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+      topic:
+        condition: service_completed_successfully
+  topic:
+    image: apache/kafka:3.9.1
+    depends_on:
+      broker:
+        condition: service_healthy
+    entrypoint:
+    - /opt/kafka/bin/kafka-topics.sh
+    command:
+    - --bootstrap-server
+    - broker:9092
+    - --create
+    - --if-not-exists
+    - --topic
+    - student-events
+    - --partitions
+    - '1'
+    - --replication-factor
+    - '1'
+  check:
+    image: python:3.12-alpine
+    profiles:
+    - verify
+    volumes:
+    - ./verify.py:/verify.py:ro
+    command:
+    - python
+    - -u
+    - /verify.py
+  storage:
+    image: apache/kafka:3.9.1
+    user: 0:0
+    entrypoint:
+    - sh
+    - -c
+    - chown 1000:1000 /var/lib/kafka/data
+    volumes:
+    - events:/var/lib/kafka/data
+volumes:
+  dbdata: {}
+  events: {}

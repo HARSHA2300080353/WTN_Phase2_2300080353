@@ -1,0 +1,29 @@
+.student {
+  padding: 28px;
+  background-color: white;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.student h2 {
+  color: #172554;
+  margin-top: 0;
+}
+
+.student-card {
+  border-left: 4px solid #2563eb;
+  background-color: #f8fafc;
+  padding: 20px;
+  border-radius: 6px;
+}
+
+.student-card p {
+  margin: 12px 0;
+}
+
+.result {
+  background-color: #dcfce7;
+  color: #166534;
+  padding: 5px 12px;
+  border-radius: 5px;
+}

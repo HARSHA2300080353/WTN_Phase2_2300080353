@@ -1,0 +1,53 @@
+.student-card {
+  background-color: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 20px;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  width: 55px;
+  height: 55px;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+h3 {
+  color: #172554;
+}
+
+p {
+  font-size: 14px;
+}
+
+.pass {
+  background-color: #dcfce7;
+  color: #166534;
+  padding: 5px 12px;
+  border-radius: 5px;
+}
+
+.fail {
+  background-color: #fee2e2;
+  color: #991b1b;
+  padding: 5px 12px;
+  border-radius: 5px;
+}
+
+button {
+  width: 100%;
+  background-color: #2563eb;
+  color: white;
+  padding: 11px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}

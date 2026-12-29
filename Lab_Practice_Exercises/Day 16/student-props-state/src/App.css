@@ -1,0 +1,108 @@
+.container {
+  width: 90%;
+  max-width: 1100px;
+  margin: 30px auto;
+}
+
+h1 {
+  text-align: center;
+  color: #1e40af;
+}
+
+.section {
+  background: white;
+  padding: 25px;
+  margin: 25px 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.section h2 {
+  color: #1e40af;
+}
+
+.student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.student-card {
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.student-card h3 {
+  color: #1e40af;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+.counter {
+  text-align: center;
+}
+
+.counter-value {
+  font-size: 48px;
+  font-weight: bold;
+  color: #1e40af;
+}
+
+.button-group {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+input:focus {
+  outline: 2px solid #2563eb;
+}
+
+.result-box {
+  background: #f0fdf4;
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+
+.pass {
+  color: green;
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.fail {
+  color: red;
+  font-weight: bold;
+  font-size: 20px;
+}

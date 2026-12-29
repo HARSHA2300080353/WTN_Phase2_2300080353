@@ -1,0 +1,495 @@
+.sv-account-page {
+  padding-top: 35px;
+  padding-bottom: 60px;
+}
+
+.sv-account-heading {
+  margin-bottom: 30px;
+}
+
+.sv-account-heading h1 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 36px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.sv-account-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.sv-account-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+
+.sv-account-sidebar,
+.sv-account-panel {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.035);
+}
+
+.sv-account-sidebar {
+  position: sticky;
+  top: 135px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sv-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  background: #eff6ff;
+  color: #2563eb;
+  border-radius: 50%;
+}
+
+.sv-account-sidebar h2 {
+  margin: 18px 0 8px;
+  color: #0f172a;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.sv-account-email {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.sv-account-role {
+  margin-top: 15px;
+  padding: 6px 12px;
+  background: #dcfce7;
+  color: #15803d;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sv-account-navigation {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 25px 0;
+  padding: 18px 0;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sv-account-navigation a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 10px;
+  border-radius: 10px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sv-account-navigation a:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.sv-logout-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fff;
+  color: #dc2626;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sv-logout-button:hover {
+  background: #fef2f2;
+}
+
+.sv-account-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+#account-profile,
+#saved-addresses {
+  scroll-margin-top: 150px;
+}
+
+.sv-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #2563eb;
+  margin-bottom: 25px;
+}
+
+.sv-panel-heading h2 {
+  margin: 0 0 7px;
+  color: #0f172a;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.sv-panel-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sv-account-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-account-form label {
+  display: block;
+  margin: 0 0 9px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #334155;
+}
+
+.sv-account-form input:not([type="checkbox"]),
+.sv-account-form textarea,
+.sv-account-form select {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  border: 1px solid #dbe2ea;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.sv-account-form textarea {
+  resize: vertical;
+}
+
+.sv-account-form :is(input, textarea, select):focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.sv-account-form input[readonly] {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.sv-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+
+.sv-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.sv-checkbox input {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+}
+
+.sv-form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.sv-primary-button,
+.sv-secondary-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 13px 19px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.sv-primary-button {
+  border: 1px solid transparent;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.sv-primary-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.sv-secondary-button {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.sv-account-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sv-address-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.sv-address-heading .sv-primary-button {
+  flex-shrink: 0;
+}
+
+.sv-address-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.sv-address-card {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  min-width: 0;
+}
+
+.sv-address-card.is-default {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.sv-address-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 17px;
+}
+
+.sv-address-type,
+.sv-default-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sv-address-type {
+  color: #2563eb;
+}
+
+.sv-default-badge {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #15803d;
+  background: #dcfce7;
+  font-size: 10px;
+}
+
+.sv-address-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.sv-address-card p {
+  margin: 5px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+.sv-address-phone {
+  display: block;
+  margin-top: 12px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.sv-address-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.sv-address-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid #dbeafe;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sv-address-actions .sv-delete-button {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.sv-set-default {
+  display: block;
+  padding: 12px 0 0;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sv-address-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 35px 15px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.sv-address-empty h3 {
+  color: #0f172a;
+  margin: 14px 0 8px;
+}
+
+.sv-address-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.sv-account-notice,
+.sv-account-error {
+  padding: 14px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 18px;
+}
+
+.sv-account-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+@media (max-width: 1000px) {
+  .sv-account-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .sv-address-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .sv-account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sv-account-sidebar {
+    position: static;
+  }
+
+  .sv-account-heading h1 {
+    font-size: 29px;
+  }
+
+  .sv-account-panel {
+    padding: 20px;
+  }
+
+  .sv-account-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .sv-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sv-address-heading {
+    flex-direction: column;
+  }
+
+  .sv-account-panel {
+    padding: 17px;
+  }
+
+  .sv-panel-heading h2 {
+    font-size: 20px;
+  }
+
+  .sv-account-navigation a {
+    font-size: 12px;
+  }
+
+  .sv-form-actions {
+    flex-direction: column;
+  }
+
+  .sv-form-actions button {
+    width: 100%;
+  }
+}

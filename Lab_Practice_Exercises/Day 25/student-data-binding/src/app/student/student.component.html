@@ -1,0 +1,178 @@
+<div class="container">
+
+  <header class="header">
+    <h1>Student Profile</h1>
+    <p>Angular Components and Data Binding</p>
+  </header>
+
+  <!-- Exercise 2: Interpolation -->
+
+  <section class="card">
+
+    <h2>Student Information</h2>
+
+    <p><strong>Student ID:</strong> {{ studentId }}</p>
+
+    <p><strong>Student Name:</strong> {{ studentName }}</p>
+
+    <p><strong>Department:</strong> {{ department }}</p>
+
+    <p><strong>Email:</strong> {{ email }}</p>
+
+    <p><strong>College:</strong> {{ collegeName }}</p>
+
+    <p><strong>Marks:</strong> {{ marks }}</p>
+
+    <p>
+      <strong>Result:</strong>
+
+      <span
+        [class.pass]="marks >= 40"
+        [class.fail]="marks < 40"
+      >
+        {{ marks >= 40 ? 'Pass' : 'Fail' }}
+      </span>
+    </p>
+
+    <p>
+      <strong>Status:</strong>
+      {{ isActive ? 'Active' : 'Inactive' }}
+    </p>
+
+  </section>
+
+  <!-- Exercise 3: Property Binding -->
+
+  <section class="card">
+
+    <h2>Property Binding</h2>
+
+    <label for="studentId">Student ID</label>
+
+    <input
+      id="studentId"
+      type="text"
+      [value]="studentId"
+      [readOnly]="true"
+    >
+
+    <p>
+      Student ID is read-only using property binding.
+    </p>
+
+    <label for="email">Email Address</label>
+
+    <input
+      id="email"
+      type="email"
+      [value]="email"
+      [disabled]="!isActive"
+      readonly
+    >
+
+    <p>
+      Email field: {{ isActive ? 'Enabled' : 'Disabled' }}
+    </p>
+
+  </section>
+
+  <!-- Exercise 4: Event Binding -->
+
+  <section class="card">
+
+    <h2>Event Binding</h2>
+
+    <div class="marks">
+      Current Marks: {{ marks }}
+    </div>
+
+    <div class="actions">
+
+      <button
+        (click)="increaseMarks()"
+        [disabled]="!isActive || marks >= 100"
+      >
+        Increase Marks
+      </button>
+
+      <button
+        (click)="decreaseMarks()"
+        [disabled]="!isActive || marks <= 0"
+      >
+        Decrease Marks
+      </button>
+
+      <button
+        class="warning"
+        (click)="toggleStatus()"
+      >
+        {{ isActive ? 'Deactivate Student' : 'Activate Student' }}
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- Exercise 5: Two-Way Data Binding -->
+
+  <section class="card">
+
+    <h2>Two-Way Data Binding</h2>
+
+    <label for="name">Student Name</label>
+
+    <input
+      id="name"
+      type="text"
+      [(ngModel)]="studentName"
+      placeholder="Enter student name"
+    >
+
+    <label for="department">Department</label>
+
+    <select
+      id="department"
+      [(ngModel)]="department"
+    >
+      <option value="CSE">CSE</option>
+      <option value="AI & DS">AI &amp; DS</option>
+      <option value="ECE">ECE</option>
+      <option value="IT">IT</option>
+      <option value="EEE">EEE</option>
+    </select>
+
+    <label for="editEmail">Email</label>
+
+    <input
+      id="editEmail"
+      type="email"
+      [(ngModel)]="email"
+      placeholder="Enter email"
+    >
+
+    <div class="preview">
+
+      <h3>Live Preview</h3>
+
+      <p>Name: {{ studentName }}</p>
+
+      <p>Department: {{ department }}</p>
+
+      <p>Email: {{ email }}</p>
+
+    </div>
+
+    <button
+      class="reset"
+      (click)="resetProfile()"
+    >
+      Reset Profile
+    </button>
+
+  </section>
+
+  <footer>
+    WTN Day 25 - Angular Data Binding
+  </footer>
+
+</div>

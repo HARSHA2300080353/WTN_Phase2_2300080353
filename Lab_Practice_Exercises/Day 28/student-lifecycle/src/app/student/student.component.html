@@ -1,0 +1,103 @@
+<section class="student-panel">
+
+  <h2>Student Component</h2>
+
+  <div class="success">
+
+    Student records loaded using ngOnInit()
+
+  </div>
+
+  <ng-content></ng-content>
+
+  <p>
+
+    <strong>Selected Department:</strong>
+
+    {{ department }}
+
+  </p>
+
+  <p>
+
+    <strong>Total Student Records:</strong>
+
+    {{ students.length }}
+
+  </p>
+
+  @if (filteredStudents.length > 0) {
+
+    <div class="table-wrapper">
+
+      <table>
+
+        <thead>
+
+        <tr>
+
+          <th>ID</th>
+
+          <th>Student Name</th>
+
+          <th>Department</th>
+
+          <th>Marks</th>
+
+          <th>Result</th>
+
+        </tr>
+
+        </thead>
+
+        <tbody>
+
+          @for (student of filteredStudents; track student.id) {
+
+            <tr>
+
+              <td>{{ student.id }}</td>
+
+              <td>{{ student.name }}</td>
+
+              <td>{{ student.department }}</td>
+
+              <td>{{ student.marks }}</td>
+
+              <td>
+
+                <span
+                  [class.pass]="student.marks >= 40"
+                  [class.fail]="student.marks < 40"
+                >
+
+                  {{ student.marks >= 40 ? 'Pass' : 'Fail' }}
+
+                </span>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  } @else {
+
+    <p>No students found.</p>
+
+  }
+
+  <div class="timer-message">
+
+    Component timer is active. Open the browser console
+    to observe lifecycle and timer messages.
+
+  </div>
+
+</section>

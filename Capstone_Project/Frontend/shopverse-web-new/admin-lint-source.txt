@@ -1,0 +1,6195 @@
+ 
+===== AdminCustomersPage.jsx ===== 
+import { useEffect, useState } from 'react'
+
+import {
+  Users,
+  Search,
+  RefreshCw,
+  Eye,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Package
+} from 'lucide-react'
+
+import { adminCustomerApi } from '../../api/adminCustomers'
+import { getErrorMessage } from '../../api/client'
+
+import './AdminCustomers.css'
+
+function formatDate(value) {
+  if (!value) return '—'
+
+  return new Date(value).toLocaleString('en-IN')
+}
+
+function formatMoney(value) {
+  return Number(value || 0).toLocaleString('en-IN', {
+    style: 'currency',
+    currency: 'INR'
+  })
+}
+
+function Pagination({ data, onChange }) {
+  if (!data || data.totalPages <= 1) return null
+
+  return (
+    <div className="ac-pagination">
+
+      <button
+        disabled={data.first}
+        onClick={() => onChange(data.page - 1)}
+      >
+        <ChevronLeft size={16} />
+        Previous
+      </button>
+
+      <span>
+        Page {data.page + 1} of {data.totalPages}
+      </span>
+
+      <button
+        disabled={data.last}
+        onClick={() => onChange(data.page + 1)}
+      >
+        Next
+        <ChevronRight size={16} />
+      </button>
+
+    </div>
+  )
+}
+
+function CustomerDetails({ customer, onBack }) {
+
+  const [profile, setProfile] = useState(null)
+  const [addresses, setAddresses] = useState([])
+  const [orders, setOrders] = useState(null)
+
+  const [orderPage, setOrderPage] = useState(0)
+
+  const [loading, setLoading] = useState(true)
+  const [orderLoading, setOrderLoading] = useState(true)
+
+  const [error, setError] = useState('')
+  const [orderError, setOrderError] = useState('')
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    Promise.allSettled([
+
+      adminCustomerApi.getProfile(
+        customer.id,
+        controller.signal
+      ),
+
+      adminCustomerApi.getAddresses(
+        customer.id,
+        controller.signal
+      )
+
+    ]).then(results => {
+
+      if (controller.signal.aborted) return
+
+      const [profileResult, addressResult] = results
+
+      const errors = []
+
+      if (profileResult.status === 'fulfilled') {
+
+        setProfile(profileResult.value.data)
+
+      } else if (
+        profileResult.reason?.response?.status !== 404
+      ) {
+
+        errors.push(
+          'Profile: ' + getErrorMessage(profileResult.reason)
+        )
+      }
+
+      if (addressResult.status === 'fulfilled') {
+
+        setAddresses(addressResult.value.data)
+
+      } else {
+
+        errors.push(
+          'Addresses: ' + getErrorMessage(addressResult.reason)
+        )
+      }
+
+      setError(errors.join(' | '))
+      setLoading(false)
+    })
+
+    return () => controller.abort()
+
+  }, [customer.id])
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    setOrderLoading(true)
+    setOrderError('')
+
+    adminCustomerApi.getOrders(
+      customer.id,
+      {
+        page: orderPage,
+        size: 10
+      },
+      controller.signal
+    )
+      .then(response => {
+
+        if (!controller.signal.aborted) {
+          setOrders(response.data)
+        }
+
+      })
+      .catch(err => {
+
+        if (!controller.signal.aborted) {
+          setOrderError(getErrorMessage(err))
+        }
+
+      })
+      .finally(() => {
+
+        if (!controller.signal.aborted) {
+          setOrderLoading(false)
+        }
+
+      })
+
+    return () => controller.abort()
+
+  }, [customer.id, orderPage])
+
+  return (
+    <div className="ac-page">
+
+      <button className="ac-back" onClick={onBack}>
+        <ArrowLeft size={17} />
+        Back to customers
+      </button>
+
+      <div className="ac-heading">
+        <div>
+          <h1>Customer details</h1>
+          <p>Customer #{customer.id}</p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="ac-error">{error}</div>
+      )}
+
+      <div className="ac-detail-grid">
+
+        <section className="ac-panel">
+
+          <h3><Users size={19} /> Account information</h3>
+
+          <dl>
+            <dt>Name</dt>
+            <dd>{customer.name}</dd>
+
+            <dt>Email</dt>
+            <dd>{customer.email}</dd>
+
+            <dt>Role</dt>
+            <dd>{customer.role}</dd>
+
+            <dt>Registered on</dt>
+            <dd>{formatDate(customer.createdAt)}</dd>
+          </dl>
+
+        </section>
+
+        <section className="ac-panel">
+
+          <h3><Users size={19} /> Customer profile</h3>
+
+          {loading ? (
+            <p>Loading profile...</p>
+          ) : profile ? (
+            <dl>
+              <dt>Full name</dt>
+              <dd>{profile.name}</dd>
+
+              <dt>Email</dt>
+              <dd>{profile.email}</dd>
+
+              <dt>Phone number</dt>
+              <dd>{profile.phone || 'Not provided'}</dd>
+
+              <dt>Last updated</dt>
+              <dd>{formatDate(profile.updatedAt)}</dd>
+            </dl>
+          ) : (
+            <p>Profile unavailable or not created.</p>
+          )}
+
+        </section>
+
+      </div>
+
+      <section className="ac-panel">
+
+        <h3>
+          <MapPin size={19} />
+          Saved delivery addresses
+        </h3>
+
+        {loading ? (
+          <p>Loading addresses...</p>
+        ) : addresses.length === 0 ? (
+          <div className="ac-empty">
+            No saved addresses available.
+          </div>
+        ) : (
+          <div className="ac-detail-grid">
+
+            {addresses.map(address => (
+
+              <div className="ac-address" key={address.id}>
+
+                <strong>{address.fullName}</strong>
+
+                {address.defaultAddress && (
+                  <span className="ac-badge">Default</span>
+                )}
+
+                <p>{address.addressLine}</p>
+
+                <p>
+                  {address.city}, {address.state}
+                  {' - '}{address.postalCode}
+                </p>
+
+                <p>{address.country}</p>
+
+                <p>{address.phone}</p>
+
+                <small>{address.addressType}</small>
+
+              </div>
+
+            ))}
+          </div>
+        )}
+
+      </section>
+
+      <section className="ac-panel">
+
+        <h3>
+          <Package size={19} />
+          Order history
+          {orders && ` (${orders.totalElements})`}
+        </h3>
+
+        {orderError ? (
+
+          <div className="ac-error">{orderError}</div>
+
+        ) : orderLoading ? (
+
+          <div className="ac-empty">Loading orders...</div>
+
+        ) : !orders?.content?.length ? (
+
+          <div className="ac-empty">No orders found.</div>
+
+        ) : (
+
+          <>
+
+            <div className="ac-table-wrap">
+
+              <table className="ac-table">
+
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Amount</th>
+                    <th>Order status</th>
+                    <th>Payment</th>
+                    <th>Placed on</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {orders.content.map(order => (
+
+                    <tr key={order.id}>
+
+                      <td>
+                        <strong>#{order.id}</strong>
+                        <small>{order.orderNumber}</small>
+                      </td>
+
+                      <td>
+                        {formatMoney(order.totalAmount)}
+                      </td>
+
+                      <td>
+                        <span className="ac-badge">
+                          {order.status.replaceAll('_', ' ')}
+                        </span>
+                      </td>
+
+                      <td>{order.paymentStatus}</td>
+
+                      <td>{formatDate(order.createdAt)}</td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <Pagination
+              data={orders}
+              onChange={setOrderPage}
+            />
+
+          </>
+
+        )}
+
+      </section>
+
+    </div>
+  )
+}
+
+export default function AdminCustomersPage() {
+
+  const [customers, setCustomers] = useState(null)
+
+  const [total, setTotal] = useState(null)
+
+  const [search, setSearch] = useState('')
+  const [keyword, setKeyword] = useState('')
+
+  const [page, setPage] = useState(0)
+
+  const [refresh, setRefresh] = useState(0)
+
+  const [selected, setSelected] = useState(null)
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    adminCustomerApi.getCustomers(
+      {
+        keyword,
+        page,
+        size: 10
+      },
+      controller.signal
+    )
+      .then(response => {
+
+        if (!controller.signal.aborted) {
+          setCustomers(response.data)
+        }
+
+      })
+      .catch(err => {
+
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+
+      })
+      .finally(() => {
+
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+
+      })
+
+    return () => controller.abort()
+
+  }, [keyword, page, refresh])
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    adminCustomerApi.getCustomerCount(controller.signal)
+
+      .then(response => {
+
+        if (!controller.signal.aborted) {
+          setTotal(response.data.totalCustomers)
+        }
+
+      })
+
+      .catch(() => {
+
+        if (!controller.signal.aborted) {
+          setTotal(null)
+        }
+
+      })
+
+    return () => controller.abort()
+
+  }, [refresh])
+
+  function handleSearch(event) {
+
+    event.preventDefault()
+
+    setPage(0)
+    setKeyword(search.trim())
+  }
+
+  if (selected) {
+
+    return (
+      <CustomerDetails
+        key={selected.id}
+        customer={selected}
+        onBack={() => setSelected(null)}
+      />
+    )
+  }
+
+  return (
+
+    <div className="ac-page">
+
+      <div className="ac-heading">
+
+        <div>
+          <h1>Customer management</h1>
+          <p>
+            Manage customer records and view order history.
+          </p>
+        </div>
+
+        <button
+          className="ac-button"
+          onClick={() => setRefresh(value => value + 1)}
+        >
+          <RefreshCw size={17} />
+          Refresh customers
+        </button>
+
+      </div>
+
+      <div className="ac-stat">
+
+        <div className="ac-stat-icon">
+          <Users size={26} />
+        </div>
+
+        <div>
+          <p>Registered customers</p>
+          <strong>{total ?? '—'}</strong>
+        </div>
+
+      </div>
+
+      <section className="ac-panel">
+
+        <form className="ac-search" onSubmit={handleSearch}>
+
+          <div className="ac-search-input">
+
+            <Search size={18} />
+
+            <input
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search by name or email..."
+              aria-label="Search customers"
+            />
+
+          </div>
+
+          <button className="ac-primary" type="submit">
+            Search
+          </button>
+
+          <button
+            className="ac-button"
+            type="button"
+            onClick={() => {
+              setSearch('')
+              setKeyword('')
+              setPage(0)
+            }}
+          >
+            Clear
+          </button>
+
+        </form>
+
+        {error ? (
+
+          <div className="ac-error">{error}</div>
+
+        ) : loading ? (
+
+          <div className="ac-empty">
+            Loading customers...
+          </div>
+
+        ) : !customers?.content?.length ? (
+
+          <div className="ac-empty">
+            No customers found.
+          </div>
+
+        ) : (
+
+          <>
+
+            <div className="ac-table-wrap">
+
+              <table className="ac-table">
+
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Email address</th>
+                    <th>Role</th>
+                    <th>Registered on</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {customers.content.map(customer => (
+
+                    <tr key={customer.id}>
+
+                      <td>
+                        <strong>{customer.name}</strong>
+                        <small>Customer #{customer.id}</small>
+                      </td>
+
+                      <td>{customer.email}</td>
+
+                      <td>
+                        <span className="ac-badge">
+                          {customer.role}
+                        </span>
+                      </td>
+
+                      <td>
+                        {formatDate(customer.createdAt)}
+                      </td>
+
+                      <td>
+                        <button
+                          className="ac-view"
+                          onClick={() => setSelected(customer)}
+                        >
+                          <Eye size={16} />
+                          View
+                        </button>
+                      </td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div className="ac-table-footer">
+
+              <span>
+                {customers.totalElements} matching customer(s)
+              </span>
+
+              <Pagination
+                data={customers}
+                onChange={setPage}
+              />
+
+            </div>
+
+          </>
+
+        )}
+
+      </section>
+
+    </div>
+
+  )
+} 
+===== AdminInventoryPage.jsx ===== 
+import { useEffect, useState } from 'react'
+
+import {
+  Warehouse,
+  Plus,
+  Minus,
+  SlidersHorizontal,
+  AlertTriangle,
+  PackageX,
+  Package,
+  Boxes,
+  LockKeyhole,
+  PackageCheck,
+  RefreshCw,
+  History,
+  X,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react'
+
+import { toast } from 'sonner'
+
+import {
+  getAdminInventory,
+  getLowStockProducts,
+  getOutOfStockProducts,
+  getStockTransactions,
+  getAdminProduct,
+  getAdminProducts,
+  createInventory,
+  addStock,
+  removeStock,
+  adjustStock,
+  updateStockThreshold
+} from '../../api/adminApi'
+
+import { getErrorMessage } from '../../api/client'
+
+import './AdminManagement.css'
+
+const stockLoaders = {
+  all: getAdminInventory,
+  low: getLowStockProducts,
+  out: getOutOfStockProducts
+}
+
+const actionLabels = {
+  create: 'Create inventory',
+  add: 'Add stock',
+  remove: 'Remove stock',
+  adjust: 'Adjust stock',
+  threshold: 'Update low-stock threshold'
+}
+
+const emptyForm = {
+  productId: '',
+  quantity: '',
+  threshold: '5',
+  description: ''
+}
+
+function stockStatus(item) {
+
+  if (!item.inStock) {
+
+    return {
+      label: 'Out of stock',
+      color: 'out'
+    }
+  }
+
+  if (item.lowStock) {
+
+    return {
+      label: 'Low stock',
+      color: 'low'
+    }
+  }
+
+  return {
+    label: 'In stock',
+    color: 'in'
+  }
+}
+
+function formatDate(value) {
+
+  if (!value) return '—'
+
+  const date = new Date(value)
+
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('en-IN')
+}
+
+function Pagination({
+  page,
+  totalPages,
+  onChange,
+  disabled
+}) {
+
+  return (
+
+    <div className="sv-inventory-pagination">
+
+      <button
+        className="sv-management-secondary"
+        disabled={disabled || page === 0}
+        onClick={() => onChange(page - 1)}
+      >
+
+        <ChevronLeft size={16} />
+
+        Previous
+
+      </button>
+
+      <span>
+
+        Page {page + 1} of {Math.max(totalPages, 1)}
+
+      </span>
+
+      <button
+        className="sv-management-secondary"
+        disabled={
+          disabled ||
+          page + 1 >= totalPages
+        }
+        onClick={() => onChange(page + 1)}
+      >
+
+        Next
+
+        <ChevronRight size={16} />
+
+      </button>
+
+    </div>
+  )
+}
+
+export default function AdminInventoryPage() {
+
+  const [filter, setFilter] = useState('all')
+
+  const [page, setPage] = useState(0)
+
+  const [inventory, setInventory] = useState([])
+
+  const [productNames, setProductNames] = useState({})
+
+  const [totalPages, setTotalPages] = useState(0)
+
+  const [totalElements, setTotalElements] = useState(0)
+
+  const [counts, setCounts] = useState({})
+  const [overview, setOverview] = useState({
+  products: null,
+  totalStock: null,
+  reservedStock: null,
+  availableStock: null
+})
+
+const [overviewLoading, setOverviewLoading] = useState(true)
+
+const [overviewError, setOverviewError] = useState('')
+
+  const [loading, setLoading] = useState(true)
+
+  const [saving, setSaving] = useState(false)
+
+  const [error, setError] = useState('')
+
+  const [formError, setFormError] = useState('')
+
+  const [action, setAction] = useState(null)
+
+  const [form, setForm] = useState(emptyForm)
+
+  const [revision, setRevision] = useState(0)
+
+  const [showHistory, setShowHistory] = useState(false)
+
+  const [historyProduct, setHistoryProduct] = useState(null)
+
+  const [historyPage, setHistoryPage] = useState(0)
+
+  const [historyPages, setHistoryPages] = useState(0)
+
+  const [transactions, setTransactions] = useState([])
+
+  const [historyLoading, setHistoryLoading] = useState(false)
+
+  const [historyError, setHistoryError] = useState('')
+// Load complete inventory statistics
+
+useEffect(() => {
+
+  let active = true
+
+  async function getStockTotals() {
+
+    let totalStock = 0
+
+    let reservedStock = 0
+
+    let availableStock = 0
+
+    let currentPage = 0
+
+    let numberOfPages = 1
+
+    do {
+
+      const data = await getAdminInventory({
+        page: currentPage,
+        size: 100
+      })
+
+      if (
+        !Array.isArray(data.content) ||
+        !Number.isInteger(data.totalPages)
+      ) {
+
+        throw new Error('Invalid inventory response')
+      }
+
+      data.content.forEach(item => {
+
+        totalStock += Number(item.totalQuantity)
+
+        reservedStock += Number(item.reservedQuantity)
+
+        availableStock += Number(item.availableQuantity)
+
+      })
+
+      numberOfPages = data.totalPages
+
+      currentPage += 1
+
+    } while (currentPage < numberOfPages)
+
+    return {
+      totalStock,
+      reservedStock,
+      availableStock
+    }
+  }
+
+  async function loadOverview() {
+
+    setOverviewLoading(true)
+
+    setOverviewError('')
+
+    const [productResult, stockResult] =
+      await Promise.allSettled([
+
+        getAdminProducts({
+          page: 0,
+          size: 1
+        }),
+
+        getStockTotals()
+
+      ])
+
+    if (!active) return
+
+    const productCount =
+      productResult.status === 'fulfilled'
+        ? productResult.value.totalElements ?? null
+        : null
+
+    const stockTotals =
+      stockResult.status === 'fulfilled'
+        ? stockResult.value
+        : {
+            totalStock: null,
+            reservedStock: null,
+            availableStock: null
+          }
+
+    setOverview({
+      products: productCount,
+      ...stockTotals
+    })
+
+    if (
+      productResult.status === 'rejected' ||
+      stockResult.status === 'rejected'
+    ) {
+
+      setOverviewError(
+        'Some inventory statistics could not be loaded.'
+      )
+    }
+
+    setOverviewLoading(false)
+  }
+
+  loadOverview()
+
+  return () => {
+    active = false
+  }
+
+}, [revision])
+
+  // Load inventory dashboard counts
+
+  useEffect(() => {
+
+    let active = true
+
+    async function loadCounts() {
+
+      const keys = ['all', 'low', 'out']
+
+      const results = await Promise.allSettled(
+
+        keys.map(key =>
+          stockLoaders[key]({
+            page: 0,
+            size: 1
+          })
+        )
+
+      )
+
+      if (!active) return
+
+      const next = {}
+
+      results.forEach((result, index) => {
+
+        next[keys[index]] =
+          result.status === 'fulfilled'
+            ? result.value.totalElements
+            : null
+      })
+
+      setCounts(next)
+    }
+
+    loadCounts()
+
+    return () => {
+      active = false
+    }
+
+  }, [revision])
+
+  // Load inventory records and product names
+
+  useEffect(() => {
+
+    let active = true
+
+    async function loadInventory() {
+
+      setLoading(true)
+      setError('')
+
+      try {
+
+        const data = await stockLoaders[filter]({
+          page,
+          size: 10
+        })
+
+        if (!active) return
+
+        if (!Array.isArray(data.content)) {
+
+          throw new Error('Invalid inventory response')
+        }
+
+        const pages = data.totalPages || 0
+
+        if (page > 0 && page >= pages) {
+
+          setPage(Math.max(0, pages - 1))
+
+          return
+        }
+
+        setInventory(data.content)
+
+        setTotalPages(pages)
+
+        setTotalElements(data.totalElements || 0)
+
+        const ids = [
+          ...new Set(
+            data.content.map(item => item.productId)
+          )
+        ]
+
+        const products = await Promise.allSettled(
+
+          ids.map(id => getAdminProduct(id))
+
+        )
+
+        if (!active) return
+
+        const names = {}
+
+        products.forEach((result, index) => {
+
+          if (result.status === 'fulfilled') {
+
+            names[ids[index]] =
+              result.value.name
+          }
+        })
+
+        setProductNames(names)
+
+      } catch (err) {
+
+        if (active) {
+
+          setError(getErrorMessage(err))
+        }
+
+      } finally {
+
+        if (active) {
+
+          setLoading(false)
+        }
+      }
+    }
+
+    loadInventory()
+
+    return () => {
+      active = false
+    }
+
+  }, [filter, page, revision])
+
+  // Load stock transaction history
+
+  useEffect(() => {
+
+    if (!showHistory) return
+
+    let active = true
+
+    async function loadHistory() {
+
+      setHistoryLoading(true)
+      setHistoryError('')
+
+      try {
+
+        const params = {
+          page: historyPage,
+          size: 10
+        }
+
+        if (historyProduct !== null) {
+
+          params.productId = historyProduct
+        }
+
+        const data = await getStockTransactions(params)
+
+        if (!active) return
+
+        if (!Array.isArray(data.content)) {
+
+          throw new Error('Invalid transaction response')
+        }
+
+        setTransactions(data.content)
+
+        setHistoryPages(data.totalPages || 0)
+
+      } catch (err) {
+
+        if (active) {
+
+          setHistoryError(getErrorMessage(err))
+        }
+
+      } finally {
+
+        if (active) {
+
+          setHistoryLoading(false)
+        }
+      }
+    }
+
+    loadHistory()
+
+    return () => {
+      active = false
+    }
+
+  }, [
+    showHistory,
+    historyProduct,
+    historyPage,
+    revision
+  ])
+
+  function refresh() {
+
+    setRevision(value => value + 1)
+  }
+
+  function changeFilter(value) {
+
+    setPage(0)
+
+    setFilter(value)
+  }
+
+  function openAction(mode, item = null) {
+
+    setAction({
+      mode,
+      item
+    })
+
+    setForm({
+      productId: item
+        ? String(item.productId)
+        : '',
+
+      quantity:
+        mode === 'adjust'
+          ? String(item.totalQuantity)
+          : '',
+
+      threshold: item
+        ? String(item.lowStockThreshold)
+        : '5',
+
+      description: ''
+    })
+
+    setFormError('')
+  }
+
+  function closeAction() {
+
+    if (saving) return
+
+    setAction(null)
+
+    setForm({ ...emptyForm })
+
+    setFormError('')
+  }
+
+  function updateField(event) {
+
+    const { name, value } = event.target
+
+    setForm(previous => ({
+      ...previous,
+      [name]: value
+    }))
+  }
+
+  function validInteger(value, minimum = 0) {
+
+    return (
+      value !== '' &&
+      Number.isInteger(Number(value)) &&
+      Number(value) >= minimum &&
+      Number(value) <= 1000000
+    )
+  }
+
+  async function handleSubmit(event) {
+
+    event.preventDefault()
+
+    if (!action || saving) return
+
+    setFormError('')
+
+    const { mode, item } = action
+
+    const productId = Number(form.productId)
+
+    const quantity = Number(form.quantity)
+
+    const threshold = Number(form.threshold)
+
+    const description = form.description.trim()
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0
+    ) {
+
+      setFormError('Enter a valid product ID.')
+
+      return
+    }
+
+    if (
+      ['create', 'adjust', 'add', 'remove'].includes(mode) &&
+      !validInteger(
+        form.quantity,
+        ['add', 'remove'].includes(mode) ? 1 : 0
+      )
+    ) {
+
+      setFormError('Enter a valid whole-number quantity.')
+
+      return
+    }
+
+    if (
+      ['create', 'threshold'].includes(mode) &&
+      !validInteger(form.threshold)
+    ) {
+
+      setFormError(
+        'Threshold must be between 0 and 1,000,000.'
+      )
+
+      return
+    }
+
+    if (
+      mode === 'add' &&
+      item.totalQuantity + quantity > 1000000
+    ) {
+
+      setFormError('Maximum total stock is 1,000,000.')
+
+      return
+    }
+
+    if (
+      mode === 'remove' &&
+      quantity > item.availableQuantity
+    ) {
+
+      setFormError(
+        'Cannot remove more than the available stock.'
+      )
+
+      return
+    }
+
+    if (
+      mode === 'adjust' &&
+      quantity < item.reservedQuantity
+    ) {
+
+      setFormError(
+        'Total stock cannot be less than reserved stock.'
+      )
+
+      return
+    }
+
+    if (mode === 'adjust' && !description) {
+
+      setFormError('An adjustment reason is required.')
+
+      return
+    }
+
+    setSaving(true)
+
+    try {
+
+      switch (mode) {
+
+        case 'create':
+
+          await createInventory({
+            productId,
+            totalQuantity: quantity,
+            lowStockThreshold: threshold
+          })
+
+          break
+
+        case 'add':
+
+          await addStock(productId, {
+            quantity,
+            description
+          })
+
+          break
+
+        case 'remove':
+
+          await removeStock(productId, {
+            quantity,
+            description
+          })
+
+          break
+
+        case 'adjust':
+
+          await adjustStock(productId, {
+            newQuantity: quantity,
+            description
+          })
+
+          break
+
+        case 'threshold':
+
+          await updateStockThreshold(productId, {
+            lowStockThreshold: threshold
+          })
+
+          break
+
+        default:
+
+          throw new Error('Unsupported inventory action')
+      }
+
+      toast.success('Inventory updated successfully')
+
+      setAction(null)
+
+      setForm({ ...emptyForm })
+
+      if (mode === 'create') {
+
+        setFilter('all')
+        setPage(0)
+      }
+
+      refresh()
+
+    } catch (err) {
+
+      setFormError(getErrorMessage(err))
+
+    } finally {
+
+      setSaving(false)
+    }
+  }
+
+  function openHistory(productId = null) {
+
+    setHistoryProduct(productId)
+
+    setHistoryPage(0)
+
+    setShowHistory(true)
+  }
+
+  const summaries = [
+
+    {
+      key: 'all',
+      label: 'Inventory records',
+      icon: Warehouse,
+      color: 'blue'
+    },
+
+    {
+      key: 'low',
+      label: 'Low-stock products',
+      icon: AlertTriangle,
+      color: 'orange'
+    },
+
+    {
+      key: 'out',
+      label: 'Out-of-stock products',
+      icon: PackageX,
+      color: 'red'
+    }
+  ]
+
+  return (
+
+    <div className="sv-management-page">
+
+      <div className="sv-management-heading">
+
+        <div>
+
+          <h1>Inventory management</h1>
+
+          <p>
+            Monitor stock, reservations and product availability.
+          </p>
+
+        </div>
+
+        <button
+          className="sv-management-primary"
+          onClick={() => openAction('create')}
+          disabled={saving}
+        >
+
+          <Plus size={19} />
+
+          Create inventory
+
+        </button>
+
+      </div>
+
+      <div className="sv-inventory-summaries">
+
+        {summaries.map(({ key, label, icon: Icon, color }) => (
+
+          <button
+            key={key}
+            className={`sv-inventory-summary ${
+              filter === key ? 'selected' : ''
+            }`}
+            onClick={() => changeFilter(key)}
+            aria-pressed={filter === key}
+            disabled={saving}
+          >
+
+            <div className={`sv-inventory-summary-icon ${color}`}>
+
+              <Icon size={26} />
+
+            </div>
+
+            <div>
+
+              <p>{label}</p>
+
+              <h2>{counts[key] ?? '—'}</h2>
+
+            </div>
+
+          </button>
+
+        ))}
+
+      </div>
+
+<div className="sv-stock-overview-grid">
+
+  {[
+
+    {
+      key: 'products',
+      label: 'Total products',
+      icon: Package,
+      color: 'purple'
+    },
+
+    {
+      key: 'totalStock',
+      label: 'Total stock',
+      icon: Boxes,
+      color: 'blue'
+    },
+
+    {
+      key: 'reservedStock',
+      label: 'Reserved stock',
+      icon: LockKeyhole,
+      color: 'orange'
+    },
+
+    {
+      key: 'availableStock',
+      label: 'Available stock',
+      icon: PackageCheck,
+      color: 'green'
+    }
+
+  ].map(({ key, label, icon: Icon, color }) => (
+
+    <article
+      key={key}
+      className="sv-stock-overview-card"
+    >
+
+      <div
+        className={`sv-stock-overview-icon ${color}`}
+      >
+
+        <Icon size={25} />
+
+      </div>
+
+      <div>
+
+        <p>{label}</p>
+
+        <h2>
+
+          {overviewLoading
+            ? '...'
+            : overview[key] == null
+              ? '—'
+              : overview[key].toLocaleString('en-IN')}
+
+        </h2>
+
+      </div>
+
+    </article>
+
+  ))}
+
+</div>
+
+{overviewError && (
+
+  <div className="sv-management-error">
+
+    {overviewError}
+
+  </div>
+
+)}
+      {action && (
+
+        <section className="sv-management-panel">
+
+          <div className="sv-management-panel-heading">
+
+            <h2>{actionLabels[action.mode]}</h2>
+
+            <button
+              className="sv-management-icon-button"
+              onClick={closeAction}
+              disabled={saving}
+              aria-label="Close form"
+            >
+
+              <X size={20} />
+
+            </button>
+
+          </div>
+
+          {action.item && (
+
+            <div className="sv-inventory-current">
+
+              <strong>
+
+                {productNames[action.item.productId] ||
+                  `Product #${action.item.productId}`}
+
+              </strong>
+
+              <span>
+                Total: {action.item.totalQuantity}
+              </span>
+
+              <span>
+                Reserved: {action.item.reservedQuantity}
+              </span>
+
+              <span>
+                Available: {action.item.availableQuantity}
+              </span>
+
+            </div>
+
+          )}
+
+          <form
+            className="sv-management-form"
+            onSubmit={handleSubmit}
+          >
+
+            <fieldset
+              className="sv-product-fieldset"
+              disabled={saving}
+            >
+
+              <div className="sv-product-form-grid">
+
+                <div className="sv-management-field">
+
+                  <label htmlFor="inventoryProductId">
+                    Product ID
+                  </label>
+
+                  <input
+                    id="inventoryProductId"
+                    name="productId"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={form.productId}
+                    onChange={updateField}
+                    readOnly={action.mode !== 'create'}
+                    required
+                  />
+
+                </div>
+
+                {action.mode !== 'threshold' && (
+
+                  <div className="sv-management-field">
+
+                    <label htmlFor="inventoryQuantity">
+
+                      {action.mode === 'create'
+                        ? 'Initial stock quantity'
+                        : action.mode === 'adjust'
+                          ? 'New total quantity'
+                          : 'Quantity'}
+
+                    </label>
+
+                    <input
+                      id="inventoryQuantity"
+                      name="quantity"
+                      type="number"
+                      min={
+                        ['add', 'remove'].includes(action.mode)
+                          ? 1
+                          : 0
+                      }
+                      max="1000000"
+                      step="1"
+                      value={form.quantity}
+                      onChange={updateField}
+                      required
+                    />
+
+                  </div>
+
+                )}
+
+                {['create', 'threshold'].includes(action.mode) && (
+
+                  <div className="sv-management-field">
+
+                    <label htmlFor="stockThreshold">
+                      Low-stock threshold
+                    </label>
+
+                    <input
+                      id="stockThreshold"
+                      name="threshold"
+                      type="number"
+                      min="0"
+                      max="1000000"
+                      step="1"
+                      value={form.threshold}
+                      onChange={updateField}
+                      required
+                    />
+
+                  </div>
+
+                )}
+
+              </div>
+
+              {['add', 'remove', 'adjust'].includes(action.mode) && (
+
+                <div className="sv-management-field">
+
+                  <label htmlFor="stockReason">
+
+                    {action.mode === 'adjust'
+                      ? 'Adjustment reason'
+                      : 'Description (optional)'}
+
+                  </label>
+
+                  <textarea
+                    id="stockReason"
+                    name="description"
+                    value={form.description}
+                    onChange={updateField}
+                    maxLength={1000}
+                    rows={3}
+                    required={action.mode === 'adjust'}
+                    placeholder="Enter the reason for this stock change"
+                  />
+
+                </div>
+
+              )}
+
+            </fieldset>
+
+            {formError && (
+
+              <div className="sv-management-error">
+                {formError}
+              </div>
+
+            )}
+
+            <div className="sv-management-form-actions">
+
+              <button
+                type="button"
+                className="sv-management-secondary"
+                disabled={saving}
+                onClick={closeAction}
+              >
+
+                Cancel
+
+              </button>
+
+              <button
+                type="submit"
+                className="sv-management-primary"
+                disabled={saving}
+              >
+
+                {saving
+                  ? 'Saving...'
+                  : actionLabels[action.mode]}
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </section>
+
+      )}
+
+      <section className="sv-management-panel">
+
+        <div className="sv-management-toolbar">
+
+          <h2 className="sv-inventory-section-title">
+
+            {filter === 'low'
+              ? 'Low-stock inventory'
+              : filter === 'out'
+                ? 'Out-of-stock inventory'
+                : 'All inventory'}
+
+          </h2>
+
+          <div className="sv-management-row-actions">
+
+            <button
+              className="sv-management-secondary"
+              onClick={() => openHistory()}
+              disabled={saving}
+            >
+
+              <History size={17} />
+
+              Transactions
+
+            </button>
+
+            <button
+              className="sv-management-secondary"
+              onClick={refresh}
+              disabled={loading || saving}
+            >
+
+              <RefreshCw size={17} />
+
+              Refresh
+
+            </button>
+
+          </div>
+
+        </div>
+
+        {loading ? (
+
+          <div className="sv-management-empty">
+            Loading inventory...
+          </div>
+
+        ) : error ? (
+
+          <div className="sv-management-error">
+
+            <p>{error}</p>
+
+            <button
+              className="sv-management-secondary"
+              onClick={refresh}
+            >
+
+              Try again
+
+            </button>
+
+          </div>
+
+        ) : inventory.length === 0 ? (
+
+          <div className="sv-management-empty">
+
+            <Warehouse size={37} />
+
+            <h3>No inventory records found</h3>
+
+          </div>
+
+        ) : (
+
+          <div className="sv-management-table-wrapper">
+
+            <table className="sv-management-table sv-inventory-table">
+
+              <thead>
+
+                <tr>
+
+                  <th>Product</th>
+
+                  <th>Total</th>
+
+                  <th>Reserved</th>
+
+                  <th>Available</th>
+
+                  <th>Threshold</th>
+
+                  <th>Status</th>
+
+                  <th>Actions</th>
+
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                {inventory.map(item => {
+
+                  const status = stockStatus(item)
+
+                  return (
+
+                    <tr key={item.id}>
+
+                      <td>
+
+                        <strong>
+
+                          {productNames[item.productId] ||
+                            `Product #${item.productId}`}
+
+                        </strong>
+
+                        <div className="sv-inventory-product-id">
+
+                          ID: {item.productId}
+
+                        </div>
+
+                      </td>
+
+                      <td>{item.totalQuantity}</td>
+
+                      <td>{item.reservedQuantity}</td>
+
+                      <td><strong>{item.availableQuantity}</strong></td>
+
+                      <td>{item.lowStockThreshold}</td>
+
+                      <td>
+
+                        <span className={`sv-inventory-status ${status.color}`}>
+
+                          {status.label}
+
+                        </span>
+
+                      </td>
+
+                      <td>
+
+                        <div className="sv-inventory-row-actions">
+
+                          <button
+                            className="sv-management-edit"
+                            disabled={saving}
+                            onClick={() => openAction('add', item)}
+                          >
+
+                            <Plus size={14} />
+
+                            Add
+
+                          </button>
+
+                          <button
+                            className="sv-management-delete"
+                            disabled={
+                              saving ||
+                              item.availableQuantity === 0
+                            }
+                            onClick={() => openAction('remove', item)}
+                          >
+
+                            <Minus size={14} />
+
+                            Remove
+
+                          </button>
+
+                          <button
+                            className="sv-management-secondary"
+                            disabled={saving}
+                            onClick={() => openAction('adjust', item)}
+                          >
+
+                            <SlidersHorizontal size={14} />
+
+                            Adjust
+
+                          </button>
+
+                          <button
+                            className="sv-management-secondary"
+                            disabled={saving}
+                            onClick={() => openAction('threshold', item)}
+                          >
+
+                            Threshold
+
+                          </button>
+
+                          <button
+                            className="sv-management-secondary"
+                            onClick={() => openHistory(item.productId)}
+                          >
+
+                            <History size={14} />
+
+                            History
+
+                          </button>
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  )
+                })}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        )}
+
+        {!loading && !error && (
+
+          <>
+
+            <p className="sv-management-total">
+
+              {totalElements} inventory record(s)
+
+            </p>
+
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onChange={setPage}
+              disabled={saving}
+            />
+
+          </>
+
+        )}
+
+      </section>
+
+      {showHistory && (
+
+        <section className="sv-management-panel">
+
+          <div className="sv-management-panel-heading">
+
+            <div>
+
+              <h2>Stock transaction history</h2>
+
+              <p className="sv-inventory-product-id">
+
+                {historyProduct !== null
+                  ? `Product #${historyProduct}`
+                  : 'All products'}
+
+              </p>
+
+            </div>
+
+            <div className="sv-management-row-actions">
+
+              <button
+                className="sv-management-secondary"
+                onClick={() => openHistory()}
+              >
+
+                All products
+
+              </button>
+
+              <button
+                className="sv-management-icon-button"
+                onClick={() => setShowHistory(false)}
+                aria-label="Close transaction history"
+              >
+
+                <X size={19} />
+
+              </button>
+
+            </div>
+
+          </div>
+
+          {historyLoading ? (
+
+            <div className="sv-management-empty">
+              Loading stock transactions...
+            </div>
+
+          ) : historyError ? (
+
+            <div className="sv-management-error">
+              {historyError}
+            </div>
+
+          ) : transactions.length === 0 ? (
+
+            <div className="sv-management-empty">
+              No transactions available.
+            </div>
+
+          ) : (
+
+            <div className="sv-management-table-wrapper">
+
+              <table className="sv-management-table">
+
+                <thead>
+
+                  <tr>
+
+                    <th>ID</th>
+
+                    <th>Product ID</th>
+
+                    <th>Transaction type</th>
+
+                    <th>Quantity</th>
+
+                    <th>Previous stock</th>
+
+                    <th>New stock</th>
+
+                    <th>Reserved change</th>
+
+                    <th>Reference</th>
+
+                    <th>Description</th>
+
+                    <th>Date</th>
+
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {transactions.map(transaction => (
+
+                    <tr key={transaction.id}>
+
+                      <td>#{transaction.id}</td>
+
+                      <td>{transaction.productId}</td>
+
+                      <td>
+
+                        {transaction.transactionType
+                          ?.replaceAll('_', ' ')}
+
+                      </td>
+
+                      <td>{transaction.quantity}</td>
+
+                      <td>{transaction.previousQuantity}</td>
+
+                      <td>{transaction.newQuantity}</td>
+
+                      <td>
+
+                        {transaction.previousReservedQuantity}
+
+                        {' → '}
+
+                        {transaction.newReservedQuantity}
+
+                      </td>
+
+                      <td>{transaction.referenceId || '—'}</td>
+
+                      <td>{transaction.description || '—'}</td>
+
+                      <td>{formatDate(transaction.createdAt)}</td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          )}
+
+          {!historyLoading && !historyError && (
+
+            <Pagination
+              page={historyPage}
+              totalPages={historyPages}
+              onChange={setHistoryPage}
+              disabled={historyLoading}
+            />
+
+          )}
+
+        </section>
+
+      )}
+
+    </div>
+  )
+} 
+===== AdminNotificationsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+
+import {
+  Bell,
+  RefreshCw,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Search
+} from 'lucide-react'
+
+import { adminNotificationApi } from '../../api/adminNotifications'
+import { getErrorMessage } from '../../api/client'
+
+import './AdminNotifications.css'
+
+const notificationTypes = [
+  'ORDER_PLACED',
+  'ORDER_CONFIRMED',
+  'ORDER_CANCELLED',
+  'PAYMENT_SUCCESS',
+  'PAYMENT_FAILED',
+  'REFUND_COMPLETED',
+  'SHIPMENT_CREATED',
+  'ORDER_PACKED',
+  'ORDER_SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'ORDER_DELIVERED',
+  'DELIVERY_FAILED',
+  'GENERAL'
+]
+
+const emptyFilters = {
+  userId: '',
+  orderId: '',
+  type: '',
+  readStatus: ''
+}
+
+function formatDate(value) {
+
+  if (!value) return '—'
+
+  return new Date(value).toLocaleString('en-IN')
+}
+
+function formatType(value) {
+
+  return value?.replaceAll('_', ' ') || '—'
+}
+
+export default function AdminNotificationsPage() {
+
+  const [filters, setFilters] = useState({
+    ...emptyFilters
+  })
+
+  const [appliedFilters, setAppliedFilters] = useState({
+    ...emptyFilters
+  })
+
+  const [data, setData] = useState(null)
+
+  const [page, setPage] = useState(0)
+
+  const [refresh, setRefresh] = useState(0)
+
+  const [selected, setSelected] = useState(null)
+
+  const [loading, setLoading] = useState(true)
+
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+    setSelected(null)
+
+    const params = {
+
+      page,
+
+      size: 10
+
+    }
+
+    Object.entries(appliedFilters).forEach(
+      ([key, value]) => {
+
+        if (value !== '') {
+          params[key] = value
+        }
+
+      }
+    )
+
+    adminNotificationApi.getNotifications(
+      params,
+      controller.signal
+    )
+
+      .then(response => {
+
+        if (!controller.signal.aborted) {
+
+          setData(response.data)
+
+        }
+
+      })
+
+      .catch(err => {
+
+        if (!controller.signal.aborted) {
+
+          setData(null)
+
+          setError(getErrorMessage(err))
+
+        }
+
+      })
+
+      .finally(() => {
+
+        if (!controller.signal.aborted) {
+
+          setLoading(false)
+
+        }
+
+      })
+
+    return () => controller.abort()
+
+  }, [appliedFilters, page, refresh])
+
+  function updateFilter(event) {
+
+    const { name, value } = event.target
+
+    setFilters(previous => ({
+      ...previous,
+      [name]: value
+    }))
+  }
+
+  function applyFilters(event) {
+
+    event.preventDefault()
+
+    setPage(0)
+
+    setAppliedFilters({
+      ...filters
+    })
+  }
+
+  function clearFilters() {
+
+    setFilters({
+      ...emptyFilters
+    })
+
+    setAppliedFilters({
+      ...emptyFilters
+    })
+
+    setPage(0)
+  }
+
+  return (
+
+    <div className="an-page">
+
+      <div className="an-heading">
+
+        <div>
+
+          <h1>Notification management</h1>
+
+          <p>
+            Monitor customer notifications, payments
+            and delivery updates.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          className="an-button"
+          onClick={() => setRefresh(value => value + 1)}
+        >
+
+          <RefreshCw size={17} />
+
+          Refresh notifications
+
+        </button>
+
+      </div>
+
+      <div className="an-stat">
+
+        <div className="an-stat-icon">
+
+          <Bell size={26} />
+
+        </div>
+
+        <div>
+
+          <p>Matching notifications</p>
+
+          <strong>
+            {loading ? '—' : data?.totalElements ?? '—'}
+          </strong>
+
+        </div>
+
+      </div>
+
+      <section className="an-panel">
+
+        <form
+          className="an-filters"
+          onSubmit={applyFilters}
+        >
+
+          <div className="an-field">
+
+            <label htmlFor="userId">
+              Customer ID
+            </label>
+
+            <input
+              id="userId"
+              name="userId"
+              type="number"
+              min="1"
+              step="1"
+              value={filters.userId}
+              onChange={updateFilter}
+              placeholder="All customers"
+            />
+
+          </div>
+
+          <div className="an-field">
+
+            <label htmlFor="orderId">
+              Order ID
+            </label>
+
+            <input
+              id="orderId"
+              name="orderId"
+              type="number"
+              min="1"
+              step="1"
+              value={filters.orderId}
+              onChange={updateFilter}
+              placeholder="All orders"
+            />
+
+          </div>
+
+          <div className="an-field">
+
+            <label htmlFor="type">
+              Notification type
+            </label>
+
+            <select
+              id="type"
+              name="type"
+              value={filters.type}
+              onChange={updateFilter}
+            >
+
+              <option value="">
+                All notification types
+              </option>
+
+              {notificationTypes.map(type => (
+
+                <option key={type} value={type}>
+
+                  {formatType(type)}
+
+                </option>
+
+              ))}
+
+            </select>
+
+          </div>
+
+          <div className="an-field">
+
+            <label htmlFor="readStatus">
+              Read status
+            </label>
+
+            <select
+              id="readStatus"
+              name="readStatus"
+              value={filters.readStatus}
+              onChange={updateFilter}
+            >
+
+              <option value="">
+                All statuses
+              </option>
+
+              <option value="true">
+                Read
+              </option>
+
+              <option value="false">
+                Unread
+              </option>
+
+            </select>
+
+          </div>
+
+          <div className="an-filter-actions">
+
+            <button
+              type="submit"
+              className="an-primary"
+            >
+
+              <Search size={16} />
+
+              Apply filters
+
+            </button>
+
+            <button
+              type="button"
+              className="an-button"
+              onClick={clearFilters}
+            >
+
+              Clear
+
+            </button>
+
+          </div>
+
+        </form>
+
+        {error ? (
+
+          <div className="an-error">
+
+            {error}
+
+          </div>
+
+        ) : loading ? (
+
+          <div className="an-empty">
+
+            Loading notifications...
+
+          </div>
+
+        ) : !data?.content?.length ? (
+
+          <div className="an-empty">
+
+            <Bell size={32} />
+
+            No notifications found.
+
+          </div>
+
+        ) : (
+
+          <>
+
+            <div className="an-table-wrap">
+
+              <table className="an-table">
+
+                <thead>
+
+                  <tr>
+
+                    <th>Notification</th>
+
+                    <th>Customer</th>
+
+                    <th>Order</th>
+
+                    <th>Type</th>
+
+                    <th>Status</th>
+
+                    <th>Created on</th>
+
+                    <th>Action</th>
+
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {data.content.map(notification => (
+
+                    <tr key={notification.id}>
+
+                      <td>
+
+                        <strong>
+                          {notification.title}
+                        </strong>
+
+                        <small>
+                          Notification #{notification.id}
+                        </small>
+
+                      </td>
+
+                      <td>
+                        #{notification.userId}
+                      </td>
+
+                      <td>
+
+                        {notification.orderId != null
+                          ? `#${notification.orderId}`
+                          : '—'}
+
+                      </td>
+
+                      <td>
+
+                        <span className="an-type">
+
+                          {formatType(notification.type)}
+
+                        </span>
+
+                      </td>
+
+                      <td>
+
+                        <span
+                          className={
+                            notification.read
+                              ? 'an-status read'
+                              : 'an-status unread'
+                          }
+                        >
+
+                          {notification.read
+                            ? 'Read'
+                            : 'Unread'}
+
+                        </span>
+
+                      </td>
+
+                      <td>
+                        {formatDate(notification.createdAt)}
+                      </td>
+
+                      <td>
+
+                        <button
+                          type="button"
+                          className="an-view"
+                          onClick={() =>
+                            setSelected(notification)
+                          }
+                        >
+
+                          <Eye size={16} />
+
+                          View
+
+                        </button>
+
+                      </td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div className="an-footer">
+
+              <span>
+
+                {data.totalElements} matching notification(s)
+
+              </span>
+
+              <div className="an-pagination">
+
+                <button
+                  type="button"
+                  className="an-button"
+                  disabled={data.first}
+                  onClick={() =>
+                    setPage(value => value - 1)
+                  }
+                >
+
+                  <ChevronLeft size={16} />
+
+                  Previous
+
+                </button>
+
+                <span>
+
+                  Page {data.page + 1} of {data.totalPages}
+
+                </span>
+
+                <button
+                  type="button"
+                  className="an-button"
+                  disabled={data.last}
+                  onClick={() =>
+                    setPage(value => value + 1)
+                  }
+                >
+
+                  Next
+
+                  <ChevronRight size={16} />
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </>
+
+        )}
+
+      </section>
+
+      {selected && (
+
+        <section className="an-panel">
+
+          <div className="an-detail-heading">
+
+            <h2>Notification details</h2>
+
+            <button
+              type="button"
+              className="an-button"
+              onClick={() => setSelected(null)}
+              aria-label="Close notification details"
+            >
+
+              <X size={20} />
+
+            </button>
+
+          </div>
+
+          <h3>
+            {selected.title}
+          </h3>
+
+          <div className="an-message">
+
+            {selected.message}
+
+          </div>
+
+          <dl className="an-detail-grid">
+
+            <div>
+
+              <dt>Notification ID</dt>
+
+              <dd>#{selected.id}</dd>
+
+            </div>
+
+            <div>
+
+              <dt>Customer ID</dt>
+
+              <dd>#{selected.userId}</dd>
+
+            </div>
+
+            <div>
+
+              <dt>Order ID</dt>
+
+              <dd>
+                {selected.orderId ?? '—'}
+              </dd>
+
+            </div>
+
+            <div>
+
+              <dt>Notification type</dt>
+
+              <dd>
+                {formatType(selected.type)}
+              </dd>
+
+            </div>
+
+            <div>
+
+              <dt>Read status</dt>
+
+              <dd>
+                {selected.read ? 'Read' : 'Unread'}
+              </dd>
+
+            </div>
+
+            <div>
+
+              <dt>Event occurred at</dt>
+
+              <dd>
+                {formatDate(selected.occurredAt)}
+              </dd>
+
+            </div>
+
+            <div>
+
+              <dt>Created at</dt>
+
+              <dd>
+                {formatDate(selected.createdAt)}
+              </dd>
+
+            </div>
+
+            <div>
+
+              <dt>Read at</dt>
+
+              <dd>
+                {formatDate(selected.readAt)}
+              </dd>
+
+            </div>
+
+          </dl>
+
+        </section>
+
+      )}
+
+    </div>
+
+  )
+} 
+===== AdminOrderDetailsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+
+import {
+  ArrowLeft,
+  RefreshCw,
+  UserRound,
+  MapPin,
+  CreditCard,
+  PackageCheck
+} from 'lucide-react'
+
+import { authApi, getErrorMessage } from '../../api/client'
+
+import {
+  formatMoney,
+  formatDate,
+  StatusBadge
+} from './AdminOrdersPage'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+
+export default function AdminOrderDetailsPage() {
+  const { id } = useParams()
+
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    authApi.get(`/orders/admin/${id}`, {
+      signal: controller.signal
+    })
+      .then(response => {
+        if (!controller.signal.aborted) {
+          setOrder(response.data)
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+
+  }, [id, refreshKey])
+
+  const address = order?.shippingAddress
+
+  return (
+    <div className="sv-management-page">
+
+      <Link
+        to="/admin/orders"
+        className="sv-order-back"
+      >
+        <ArrowLeft size={17} />
+        Back to orders
+      </Link>
+
+      <div className="sv-management-heading">
+
+        <div>
+          <h1>Order #{id}</h1>
+          <p>{order?.orderNumber}</p>
+        </div>
+
+        <button
+          className="sv-management-secondary"
+          onClick={() => setRefreshKey(value => value + 1)}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+
+      </div>
+
+      {error && (
+        <div className="sv-management-error">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="sv-management-empty">
+          Loading order details...
+        </div>
+      ) : !error && order && (
+        <>
+
+          <section className="sv-management-panel">
+
+            <div className="sv-order-detail-grid">
+
+              <div>
+                <span>Order status</span>
+                <StatusBadge status={order.status} />
+              </div>
+
+              <div>
+                <span>Payment status</span>
+                <StatusBadge status={order.paymentStatus} />
+              </div>
+
+              <div>
+                <span>Total amount</span>
+                <h2>
+                  {formatMoney(
+                    order.totalAmount,
+                    order.currency
+                  )}
+                </h2>
+              </div>
+
+              <div>
+                <span>Placed on</span>
+                <strong>
+                  {formatDate(order.createdAt)}
+                </strong>
+              </div>
+
+            </div>
+
+          </section>
+
+          <div className="sv-order-two-columns">
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <UserRound size={20} />
+                Customer details
+              </h3>
+
+              <div className="sv-order-information">
+                <span>Customer ID</span>
+                <strong>{order.userId}</strong>
+
+                <span>Customer name</span>
+                <strong>{order.customerName}</strong>
+
+                <span>Email address</span>
+                <strong>{order.customerEmail}</strong>
+              </div>
+
+            </section>
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <MapPin size={20} />
+                Shipping address
+              </h3>
+
+              {address ? (
+                <div className="sv-order-information">
+
+                  <strong>{address.fullName}</strong>
+                  <span>{address.addressLine}</span>
+
+                  <span>
+                    {address.city}, {address.state}
+                    {' - '}{address.postalCode}
+                  </span>
+
+                  <span>{address.country}</span>
+                  <span>{address.phone}</span>
+
+                </div>
+              ) : (
+                <p>Shipping address unavailable.</p>
+              )}
+
+            </section>
+
+          </div>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <PackageCheck size={20} />
+              Ordered products
+            </h3>
+
+            <div className="sv-management-table-wrapper">
+
+              <table className="sv-management-table">
+
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Unit price</th>
+                    <th>Quantity</th>
+                    <th>Subtotal</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {(order.items || []).map(item => (
+                    <tr key={item.id}>
+
+                      <td>
+                        <strong>{item.productName}</strong>
+
+                        <div className="sv-order-number">
+                          {item.brand} · ID: {item.productId}
+                        </div>
+                      </td>
+
+                      <td>{item.sku}</td>
+
+                      <td>
+                        {formatMoney(
+                          item.unitPrice,
+                          order.currency
+                        )}
+                      </td>
+
+                      <td>{item.quantity}</td>
+
+                      <td>
+                        {formatMoney(
+                          item.subtotal,
+                          order.currency
+                        )}
+                      </td>
+
+                    </tr>
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div className="sv-order-totals">
+
+              <div>
+                <span>Subtotal</span>
+
+                <strong>
+                  {formatMoney(
+                    order.subtotal,
+                    order.currency
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <span>Shipping charge</span>
+
+                <strong>
+                  {formatMoney(
+                    order.shippingCharge,
+                    order.currency
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <strong>Grand total</strong>
+
+                <strong>
+                  {formatMoney(
+                    order.totalAmount,
+                    order.currency
+                  )}
+                </strong>
+              </div>
+
+            </div>
+
+          </section>
+
+          <div className="sv-order-two-columns">
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <CreditCard size={20} />
+                Payment information
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Payment status</span>
+
+                <StatusBadge
+                  status={order.paymentStatus}
+                />
+
+                <span>Payment reference</span>
+
+                <strong>
+                  {order.paymentReference || 'Not available'}
+                </strong>
+
+              </div>
+
+            </section>
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <PackageCheck size={20} />
+                Inventory information
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Inventory reserved</span>
+
+                <strong>
+                  {order.inventoryReserved ? 'Yes' : 'No'}
+                </strong>
+
+                <span>Inventory confirmed</span>
+
+                <strong>
+                  {order.inventoryConfirmed ? 'Yes' : 'No'}
+                </strong>
+
+              </div>
+
+            </section>
+
+          </div>
+
+          <section className="sv-management-panel">
+
+            <h3>Order status history</h3>
+
+            <div className="sv-order-history">
+
+              {(order.statusHistory || []).map((entry, index) => (
+                <div
+                  className="sv-order-history-item"
+                  key={entry.id ?? index}
+                >
+                  <StatusBadge status={entry.status} />
+
+                  <p>{entry.description}</p>
+
+                  <small>
+                    {formatDate(entry.createdAt)}
+                  </small>
+                </div>
+              ))}
+
+              {!order.statusHistory?.length && (
+                <p>No order history available.</p>
+              )}
+
+            </div>
+
+            {order.cancellationReason && (
+              <div className="sv-management-error">
+                Cancellation reason: {order.cancellationReason}
+              </div>
+            )}
+
+          </section>
+
+        </>
+      )}
+
+    </div>
+  )
+} 
+===== AdminOrdersPage.jsx ===== 
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import {
+  ShoppingCart,
+  RefreshCw,
+  Eye,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react'
+
+import { authApi, getErrorMessage } from '../../api/client'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+
+const ORDER_STATUSES = [
+  'RESERVING',
+  'RESERVATION_FAILED',
+  'RELEASE_PENDING',
+  'PENDING_PAYMENT',
+  'PAYMENT_IN_PROGRESS',
+  'PAYMENT_CONFIRMING',
+  'CONFIRMED',
+  'PROCESSING',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'CANCELLED',
+  'PAYMENT_FAILED'
+]
+
+const PAYMENT_STATUSES = [
+  'PENDING',
+  'PAID',
+  'FAILED',
+  'REFUND_PENDING',
+  'REFUNDED'
+]
+
+export function formatMoney(amount, currency = 'INR') {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: currency || 'INR'
+  }).format(Number(amount || 0))
+}
+
+export function formatDate(value) {
+  if (!value) return '—'
+
+  return new Date(value).toLocaleString('en-IN')
+}
+
+export function StatusBadge({ status }) {
+  const tone = [
+    'PAID',
+    'DELIVERED',
+    'REFUNDED'
+  ].includes(status)
+    ? 'success'
+    : [
+        'CANCELLED',
+        'FAILED',
+        'PAYMENT_FAILED',
+        'RESERVATION_FAILED'
+      ].includes(status)
+      ? 'danger'
+      : [
+          'CONFIRMED',
+          'SHIPPED',
+          'PROCESSING',
+          'OUT_FOR_DELIVERY'
+        ].includes(status)
+        ? 'info'
+        : 'warning'
+
+  return (
+    <span className={`sv-order-badge ${tone}`}>
+      {status?.replaceAll('_', ' ') || '—'}
+    </span>
+  )
+}
+
+export default function AdminOrdersPage() {
+  const [data, setData] = useState(null)
+  const [status, setStatus] = useState('')
+  const [paymentStatus, setPaymentStatus] = useState('')
+  const [page, setPage] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadOrders() {
+      setLoading(true)
+      setError('')
+
+      try {
+        const response = await authApi.get('/orders/admin', {
+          params: {
+            page,
+            size: 10,
+            ...(status && { status }),
+            ...(paymentStatus && { paymentStatus })
+          },
+          signal: controller.signal
+        })
+
+        if (!controller.signal.aborted) {
+          setData(response.data)
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadOrders()
+
+    return () => controller.abort()
+
+  }, [page, status, paymentStatus, refreshKey])
+
+  const orders = data?.content || []
+
+  return (
+    <div className="sv-management-page">
+
+      <div className="sv-management-heading">
+        <div>
+          <h1>Order management</h1>
+          <p>Monitor customer orders, payments and fulfilment.</p>
+        </div>
+
+        <button
+          className="sv-management-secondary"
+          onClick={() => setRefreshKey(value => value + 1)}
+          disabled={loading}
+        >
+          <RefreshCw size={17} />
+          Refresh orders
+        </button>
+      </div>
+
+      <div className="sv-order-stat">
+        <ShoppingCart size={30} />
+
+        <div>
+          <span>Matching orders</span>
+          <h2>{data?.totalElements ?? '—'}</h2>
+        </div>
+      </div>
+
+      <section className="sv-management-panel">
+
+        <div className="sv-order-filters">
+
+          <label>
+            Order status
+
+            <select
+              value={status}
+              onChange={event => {
+                setStatus(event.target.value)
+                setPage(0)
+              }}
+            >
+              <option value="">All order statuses</option>
+
+              {ORDER_STATUSES.map(value => (
+                <option key={value} value={value}>
+                  {value.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Payment status
+
+            <select
+              value={paymentStatus}
+              onChange={event => {
+                setPaymentStatus(event.target.value)
+                setPage(0)
+              }}
+            >
+              <option value="">All payment statuses</option>
+
+              {PAYMENT_STATUSES.map(value => (
+                <option key={value} value={value}>
+                  {value.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            className="sv-management-secondary"
+            onClick={() => {
+              setStatus('')
+              setPaymentStatus('')
+              setPage(0)
+            }}
+          >
+            Clear filters
+          </button>
+
+        </div>
+
+        {error && (
+          <div className="sv-management-error">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="sv-management-empty">
+            Loading orders...
+          </div>
+        ) : error ? null : orders.length === 0 ? (
+          <div className="sv-management-empty">
+            No matching orders found.
+          </div>
+        ) : (
+          <div className="sv-management-table-wrapper">
+
+            <table className="sv-management-table">
+
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Quantity</th>
+                  <th>Total amount</th>
+                  <th>Order status</th>
+                  <th>Payment</th>
+                  <th>Placed on</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {orders.map(order => (
+                  <tr key={order.id}>
+
+                    <td>
+                      <strong>#{order.id}</strong>
+
+                      <div className="sv-order-number">
+                        {order.orderNumber}
+                      </div>
+                    </td>
+
+                    <td>
+                      <strong>{order.customerName}</strong>
+
+                      <div className="sv-order-number">
+                        Customer #{order.userId}
+                      </div>
+                    </td>
+
+                    <td>{order.totalQuantity}</td>
+
+                    <td>
+                      <strong>
+                        {formatMoney(
+                          order.totalAmount,
+                          order.currency
+                        )}
+                      </strong>
+                    </td>
+
+                    <td>
+                      <StatusBadge status={order.status} />
+                    </td>
+
+                    <td>
+                      <StatusBadge status={order.paymentStatus} />
+                    </td>
+
+                    <td>{formatDate(order.createdAt)}</td>
+
+                    <td>
+                      <Link
+                        to={`/admin/orders/${order.id}`}
+                        className="sv-management-edit"
+                      >
+                        <Eye size={15} />
+                        View
+                      </Link>
+                    </td>
+
+                  </tr>
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+        )}
+
+        {!loading && !error && (
+          <div className="sv-order-pagination">
+
+            <span>
+              {data?.totalElements || 0} total order(s)
+            </span>
+
+            <div>
+
+              <button
+                className="sv-management-secondary"
+                disabled={page === 0}
+                onClick={() => setPage(value => value - 1)}
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span>
+                Page {page + 1} of {data?.totalPages || 1}
+              </span>
+
+              <button
+                className="sv-management-secondary"
+                disabled={
+                  !data || page + 1 >= data.totalPages
+                }
+                onClick={() => setPage(value => value + 1)}
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+
+            </div>
+
+          </div>
+        )}
+
+      </section>
+
+    </div>
+  )
+} 
+===== AdminPaymentDetailsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+
+import {
+  ArrowLeft,
+  CreditCard,
+  RefreshCw,
+  ShieldCheck,
+  History,
+  ExternalLink
+} from 'lucide-react'
+
+import { toast } from 'sonner'
+
+import { authApi, getErrorMessage } from '../../api/client'
+import { formatMoney, formatDate } from './AdminOrdersPage'
+import { PaymentBadge } from './AdminPaymentsPage'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+import './AdminPayments.css'
+
+function BooleanBadge({ value }) {
+  return (
+    <span
+      className={`sv-order-badge ${value ? 'success' : 'warning'}`}
+    >
+      {value ? 'Confirmed' : 'Not confirmed'}
+    </span>
+  )
+}
+
+export default function AdminPaymentDetailsPage() {
+  const { id } = useParams()
+
+  const [payment, setPayment] = useState(null)
+  const [transactions, setTransactions] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [retrying, setRetrying] = useState(false)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    async function loadDetails() {
+      try {
+
+        const [paymentResponse, transactionResponse] =
+          await Promise.all([
+            authApi.get(`/payments/admin/orders/${id}`, {
+              signal: controller.signal
+            }),
+
+            authApi.get(
+              `/payments/admin/orders/${id}/transactions`,
+              { signal: controller.signal }
+            )
+          ])
+
+        if (!controller.signal.aborted) {
+          setPayment(paymentResponse.data)
+          setTransactions(transactionResponse.data || [])
+        }
+
+      } catch (err) {
+
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+
+      }
+    }
+
+    loadDetails()
+
+    return () => controller.abort()
+
+  }, [id, refreshKey])
+
+  const canRetry =
+    payment?.status === 'SUCCESS' &&
+    payment.signatureVerified &&
+    Boolean(payment.razorpayPaymentId) &&
+    (
+      !payment.orderSynchronized ||
+      !payment.inventoryConfirmed
+    )
+
+  async function retrySynchronization() {
+    if (!canRetry || retrying) return
+
+    setRetrying(true)
+
+    try {
+
+      const response = await authApi.post(
+        `/payments/admin/orders/${id}/retry-sync`
+      )
+
+      const updatedPayment = response.data
+
+      setPayment(updatedPayment)
+
+      if (
+        updatedPayment.orderSynchronized &&
+        updatedPayment.inventoryConfirmed
+      ) {
+        toast.success(
+          'Payment synchronized successfully.'
+        )
+      } else {
+        toast.warning(
+          'Synchronization is still pending.'
+        )
+      }
+
+      setRefreshKey(value => value + 1)
+
+    } catch (err) {
+
+      toast.error(getErrorMessage(err))
+
+    } finally {
+
+      setRetrying(false)
+
+    }
+  }
+
+  return (
+    <div className="sv-management-page">
+
+      <Link
+        to="/admin/payments"
+        className="sv-order-back"
+      >
+        <ArrowLeft size={17} />
+        Back to payments
+      </Link>
+
+      <div className="sv-management-heading">
+
+        <div>
+          <h1>Payment details</h1>
+
+          <p>
+            Order #{id}
+            {payment && ` · ${payment.paymentNumber}`}
+          </p>
+        </div>
+
+        <button
+          className="sv-management-secondary"
+          disabled={loading || retrying}
+          onClick={() => setRefreshKey(value => value + 1)}
+        >
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+
+      </div>
+
+      {error && (
+        <div className="sv-management-error">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="sv-management-empty">
+          Loading payment details...
+        </div>
+      ) : !error && payment && (
+
+        <>
+
+          <section className="sv-management-panel">
+
+            <div className="sv-order-detail-grid">
+
+              <div>
+                <span>Payment ID</span>
+                <h2>#{payment.id}</h2>
+              </div>
+
+              <div>
+                <span>Payment amount</span>
+
+                <h2>
+                  {formatMoney(
+                    payment.amount,
+                    payment.currency
+                  )}
+                </h2>
+              </div>
+
+              <div>
+                <span>Payment status</span>
+                <PaymentBadge status={payment.status} />
+              </div>
+
+              <div>
+                <span>Payment method</span>
+
+                <strong>
+                  {payment.paymentMethod || '—'}
+                </strong>
+              </div>
+
+            </div>
+
+          </section>
+
+          <div className="sv-order-two-columns">
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <CreditCard size={20} />
+                Payment information
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Payment number</span>
+                <strong>{payment.paymentNumber}</strong>
+
+                <span>Order ID</span>
+
+                <Link
+                  className="sv-payment-link"
+                  to={`/admin/orders/${payment.orderId}`}
+                >
+                  Order #{payment.orderId}
+                  <ExternalLink size={14} />
+                </Link>
+
+                <span>Customer ID</span>
+                <strong>#{payment.userId}</strong>
+
+                <span>Currency</span>
+                <strong>{payment.currency}</strong>
+
+                <span>Created at</span>
+                <strong>
+                  {formatDate(payment.createdAt)}
+                </strong>
+
+                <span>Paid at</span>
+                <strong>
+                  {formatDate(payment.paidAt)}
+                </strong>
+
+                <span>Refunded at</span>
+                <strong>
+                  {formatDate(payment.refundedAt)}
+                </strong>
+
+              </div>
+
+            </section>
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <ShieldCheck size={20} />
+                Razorpay verification
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Razorpay order ID</span>
+
+                <strong>
+                  {payment.razorpayOrderId || 'Not available'}
+                </strong>
+
+                <span>Razorpay payment ID</span>
+
+                <strong>
+                  {payment.razorpayPaymentId || 'Not available'}
+                </strong>
+
+                <span>Signature verified</span>
+
+                <BooleanBadge
+                  value={payment.signatureVerified}
+                />
+
+                <span>Last updated</span>
+
+                <strong>
+                  {formatDate(payment.updatedAt)}
+                </strong>
+
+              </div>
+
+              {payment.failureReason && (
+
+                <div className="sv-management-error">
+                  Failure reason: {payment.failureReason}
+                </div>
+
+              )}
+
+            </section>
+
+          </div>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <RefreshCw size={20} />
+              Order and inventory synchronization
+            </h3>
+
+            <div className="sv-order-detail-grid">
+
+              <div>
+                <span>Payment verified</span>
+
+                <BooleanBadge
+                  value={payment.signatureVerified}
+                />
+              </div>
+
+              <div>
+                <span>Order synchronized</span>
+
+                <BooleanBadge
+                  value={payment.orderSynchronized}
+                />
+              </div>
+
+              <div>
+                <span>Inventory confirmed</span>
+
+                <BooleanBadge
+                  value={payment.inventoryConfirmed}
+                />
+              </div>
+
+              <div>
+
+                <span>Synchronization status</span>
+
+                {payment.orderSynchronized &&
+                payment.inventoryConfirmed ? (
+
+                  <span className="sv-order-badge success">
+                    Completed
+                  </span>
+
+                ) : payment.status === 'SUCCESS' ? (
+
+                  <span className="sv-order-badge warning">
+                    Pending
+                  </span>
+
+                ) : (
+
+                  <span className="sv-order-badge warning">
+                    Awaiting successful payment
+                  </span>
+
+                )}
+
+              </div>
+
+            </div>
+
+            {canRetry && (
+
+              <div className="sv-payment-retry">
+
+                <p>
+                  Payment is verified, but order or inventory
+                  synchronization is incomplete.
+                </p>
+
+                <button
+                  className="sv-management-primary"
+                  disabled={retrying || loading}
+                  onClick={retrySynchronization}
+                >
+                  <RefreshCw size={16} />
+
+                  {retrying
+                    ? 'Synchronizing...'
+                    : 'Retry synchronization'}
+                </button>
+
+              </div>
+
+            )}
+
+          </section>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <History size={20} />
+              Payment transaction history
+            </h3>
+
+            {transactions.length === 0 ? (
+
+              <div className="sv-management-empty">
+                No transactions found.
+              </div>
+
+            ) : (
+
+              <div className="sv-management-table-wrapper">
+
+                <table className="sv-management-table">
+
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Type</th>
+                      <th>Status</th>
+                      <th>Amount</th>
+                      <th>Reference</th>
+                      <th>Description</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    {transactions.map(transaction => (
+                      <tr key={transaction.id}>
+
+                        <td>
+                          <strong>#{transaction.id}</strong>
+                        </td>
+
+                        <td>
+                          {transaction.transactionType
+                            ?.replaceAll('_', ' ')}
+                        </td>
+
+                        <td>
+
+                          <PaymentBadge
+                            status={transaction.transactionStatus}
+                          />
+
+                        </td>
+
+                        <td>
+                          {formatMoney(
+                            transaction.amount,
+                            transaction.currency
+                          )}
+                        </td>
+
+                        <td>
+                          {transaction.referenceId || '—'}
+                        </td>
+
+                        <td>
+                          {transaction.description || '—'}
+                        </td>
+
+                        <td>
+                          {formatDate(transaction.createdAt)}
+                        </td>
+
+                      </tr>
+                    ))}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            )}
+
+          </section>
+
+        </>
+
+      )}
+
+    </div>
+  )
+} 
+===== AdminPaymentsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import {
+  CreditCard,
+  IndianRupee,
+  CheckCircle2,
+  RefreshCw,
+  Eye,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react'
+
+import { authApi, getErrorMessage } from '../../api/client'
+import { formatMoney, formatDate } from './AdminOrdersPage'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+import './AdminPayments.css'
+
+const PAYMENT_STATUSES = [
+  'CREATED',
+  'PENDING',
+  'AUTHORIZED',
+  'SUCCESS',
+  'FAILED',
+  'CANCELLED',
+  'REFUND_PENDING',
+  'REFUNDED'
+]
+
+export function PaymentBadge({ status }) {
+  const tone = ['SUCCESS', 'REFUNDED'].includes(status)
+    ? 'success'
+    : ['FAILED', 'CANCELLED'].includes(status)
+      ? 'danger'
+      : status === 'AUTHORIZED'
+        ? 'info'
+        : 'warning'
+
+  return (
+    <span className={`sv-order-badge ${tone}`}>
+      {status?.replaceAll('_', ' ') || '—'}
+    </span>
+  )
+}
+
+export default function AdminPaymentsPage() {
+  const [data, setData] = useState(null)
+  const [status, setStatus] = useState('')
+  const [page, setPage] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    authApi.get('/payments/admin', {
+      params: {
+        page,
+        size: 10,
+        ...(status && { status })
+      },
+      signal: controller.signal
+    })
+      .then(response => {
+        if (!controller.signal.aborted) {
+          setData(response.data)
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+
+  }, [page, status, refreshKey])
+
+  const payments = data?.content || []
+
+  const successfulPayments = payments.filter(
+    payment => payment.status === 'SUCCESS'
+  )
+
+  const successfulAmounts = successfulPayments.reduce(
+    (totals, payment) => {
+      const currency = payment.currency || 'INR'
+
+      totals[currency] =
+        (totals[currency] || 0) + Number(payment.amount || 0)
+
+      return totals
+    },
+    {}
+  )
+
+  return (
+    <div className="sv-management-page">
+
+      <div className="sv-management-heading">
+
+        <div>
+          <h1>Payment management</h1>
+          <p>
+            Monitor payments, transactions and order synchronization.
+          </p>
+        </div>
+
+        <button
+          className="sv-management-secondary"
+          disabled={loading}
+          onClick={() => setRefreshKey(value => value + 1)}
+        >
+          <RefreshCw size={17} />
+          Refresh payments
+        </button>
+
+      </div>
+
+      <div className="sv-payment-summary-grid">
+
+        <div className="sv-payment-summary">
+          <span className="sv-payment-icon blue">
+            <CreditCard size={25} />
+          </span>
+
+          <div>
+            <span>Matching payments</span>
+            <h2>{data?.totalElements ?? '—'}</h2>
+          </div>
+        </div>
+
+        <div className="sv-payment-summary">
+          <span className="sv-payment-icon green">
+            <CheckCircle2 size={25} />
+          </span>
+
+          <div>
+            <span>Successful payments · Current page</span>
+            <h2>{successfulPayments.length}</h2>
+          </div>
+        </div>
+
+        <div className="sv-payment-summary">
+          <span className="sv-payment-icon purple">
+            <IndianRupee size={25} />
+          </span>
+
+          <div>
+            <span>Successful amount · Current page</span>
+
+            {Object.keys(successfulAmounts).length ? (
+              Object.entries(successfulAmounts).map(
+                ([currency, amount]) => (
+                  <h2 key={currency}>
+                    {formatMoney(amount, currency)}
+                  </h2>
+                )
+              )
+            ) : (
+              <h2>{formatMoney(0)}</h2>
+            )}
+
+          </div>
+        </div>
+
+      </div>
+
+      <section className="sv-management-panel">
+
+        <div className="sv-order-filters">
+
+          <label>
+            Payment status
+
+            <select
+              value={status}
+              onChange={event => {
+                setStatus(event.target.value)
+                setPage(0)
+              }}
+            >
+              <option value="">
+                All payment statuses
+              </option>
+
+              {PAYMENT_STATUSES.map(value => (
+                <option key={value} value={value}>
+                  {value.replaceAll('_', ' ')}
+                </option>
+              ))}
+
+            </select>
+          </label>
+
+          <button
+            className="sv-management-secondary"
+            onClick={() => {
+              setStatus('')
+              setPage(0)
+            }}
+          >
+            Clear filters
+          </button>
+
+        </div>
+
+        {error && (
+          <div className="sv-management-error">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="sv-management-empty">
+            Loading payments...
+          </div>
+        ) : error ? null : payments.length === 0 ? (
+          <div className="sv-management-empty">
+            No payments found.
+          </div>
+        ) : (
+
+          <div className="sv-management-table-wrapper">
+
+            <table className="sv-management-table">
+
+              <thead>
+                <tr>
+                  <th>Payment</th>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>Synchronization</th>
+                  <th>Created on</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {payments.map(payment => (
+                  <tr key={payment.id}>
+
+                    <td>
+                      <strong>#{payment.id}</strong>
+
+                      <div className="sv-order-number">
+                        {payment.paymentNumber}
+                      </div>
+                    </td>
+
+                    <td>
+                      <Link
+                        className="sv-payment-link"
+                        to={`/admin/orders/${payment.orderId}`}
+                      >
+                        #{payment.orderId}
+                      </Link>
+                    </td>
+
+                    <td>#{payment.userId}</td>
+
+                    <td>
+                      <strong>
+                        {formatMoney(
+                          payment.amount,
+                          payment.currency
+                        )}
+                      </strong>
+                    </td>
+
+                    <td>
+                      {payment.paymentMethod?.replaceAll('_', ' ')
+                        || '—'}
+                    </td>
+
+                    <td>
+                      <PaymentBadge status={payment.status} />
+                    </td>
+
+                    <td>
+
+                      {payment.orderSynchronized &&
+                      payment.inventoryConfirmed ? (
+
+                        <span className="sv-order-badge success">
+                          Synchronized
+                        </span>
+
+                      ) : payment.status === 'SUCCESS' ? (
+
+                        <span className="sv-order-badge warning">
+                          Pending sync
+                        </span>
+
+                      ) : (
+                        <span>—</span>
+                      )}
+
+                    </td>
+
+                    <td>
+                      {formatDate(payment.createdAt)}
+                    </td>
+
+                    <td>
+                      <Link
+                        to={`/admin/payments/${payment.orderId}`}
+                        className="sv-management-edit"
+                      >
+                        <Eye size={15} />
+                        View
+                      </Link>
+                    </td>
+
+                  </tr>
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        )}
+
+        {!loading && !error && (
+
+          <div className="sv-order-pagination">
+
+            <span>
+              {data?.totalElements || 0} total payment(s)
+            </span>
+
+            <div>
+
+              <button
+                className="sv-management-secondary"
+                disabled={page === 0}
+                onClick={() => setPage(value => value - 1)}
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span>
+                Page {page + 1} of {data?.totalPages || 1}
+              </span>
+
+              <button
+                className="sv-management-secondary"
+                disabled={
+                  !data || page + 1 >= data.totalPages
+                }
+                onClick={() => setPage(value => value + 1)}
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </section>
+
+    </div>
+  )
+} 
+===== AdminShipmentDetailsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+
+import {
+  ArrowLeft,
+  RefreshCw,
+  Truck,
+  PackageCheck,
+  MapPin,
+  History,
+  CheckCircle2,
+  CalendarDays
+} from 'lucide-react'
+
+import { toast } from 'sonner'
+
+import { authApi, getErrorMessage } from '../../api/client'
+
+import {
+  formatDate,
+  StatusBadge
+} from './AdminOrdersPage'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+import './AdminShipments.css'
+
+const STAGES = [
+  'CONFIRMED',
+  'PROCESSING',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED'
+]
+
+const NEXT_STATUS = {
+  CONFIRMED: 'PROCESSING',
+  PROCESSING: 'SHIPPED',
+  SHIPPED: 'OUT_FOR_DELIVERY',
+  OUT_FOR_DELIVERY: 'DELIVERED'
+}
+
+export default function AdminShipmentDetailsPage() {
+  const { id } = useParams()
+
+  const [shipment, setShipment] = useState(null)
+  const [history, setHistory] = useState([])
+
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const [location, setLocation] = useState('')
+  const [description, setDescription] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    async function loadDetails() {
+      try {
+
+        const [shipmentResponse, historyResponse] =
+          await Promise.all([
+
+            authApi.get(
+              `/delivery/admin/orders/${id}`,
+              { signal: controller.signal }
+            ),
+
+            authApi.get(
+              `/delivery/admin/orders/${id}/history`,
+              { signal: controller.signal }
+            )
+
+          ])
+
+        if (!controller.signal.aborted) {
+          setShipment(shipmentResponse.data)
+          setHistory(historyResponse.data || [])
+
+          setLocation(
+            shipmentResponse.data.currentLocation || ''
+          )
+        }
+
+      } catch (err) {
+
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+
+      }
+    }
+
+    loadDetails()
+
+    return () => controller.abort()
+
+  }, [id, refreshKey])
+
+  const nextStatus = NEXT_STATUS[shipment?.status]
+
+  const currentStage = STAGES.indexOf(
+    shipment?.status
+  )
+
+  const pending =
+    shipment?.synchronizationPending ||
+    Boolean(shipment?.pendingStatus)
+
+  async function updateStatus(event) {
+    event.preventDefault()
+
+    if (!nextStatus || pending || saving) return
+
+    if (!location.trim()) {
+      toast.error('Current location is required.')
+      return
+    }
+
+    if (
+      nextStatus === 'DELIVERED' &&
+      !window.confirm(
+        'Confirm that the order has been delivered to the customer?'
+      )
+    ) {
+      return
+    }
+
+    setSaving(true)
+
+    try {
+
+      const response = await authApi.patch(
+        `/delivery/admin/orders/${id}/status`,
+        {
+          status: nextStatus,
+          location: location.trim(),
+          description: description.trim()
+        }
+      )
+
+      setShipment(response.data)
+
+      if (
+        response.data.status === nextStatus &&
+        !response.data.synchronizationPending
+      ) {
+
+        toast.success(
+          `Shipment updated to ${nextStatus.replaceAll('_', ' ')}`
+        )
+
+        setDescription('')
+
+      } else {
+
+        toast.warning(
+          'Shipment synchronization requires attention.'
+        )
+
+      }
+
+    } catch (err) {
+
+      toast.error(getErrorMessage(err))
+
+    } finally {
+
+      setRefreshKey(value => value + 1)
+      setSaving(false)
+
+    }
+  }
+
+  async function retrySynchronization() {
+    if (!pending || saving) return
+
+    setSaving(true)
+
+    try {
+
+      const response = await authApi.post(
+        `/delivery/admin/orders/${id}/retry-sync`
+      )
+
+      setShipment(response.data)
+
+      if (
+        !response.data.synchronizationPending &&
+        !response.data.pendingStatus
+      ) {
+
+        toast.success(
+          'Shipment synchronized successfully.'
+        )
+
+      } else {
+
+        toast.warning(
+          'Synchronization is still pending.'
+        )
+
+      }
+
+    } catch (err) {
+
+      toast.error(getErrorMessage(err))
+
+    } finally {
+
+      setRefreshKey(value => value + 1)
+      setSaving(false)
+
+    }
+  }
+
+  return (
+    <div className="sv-management-page">
+
+      <Link
+        to="/admin/shipments"
+        className="sv-order-back"
+      >
+        <ArrowLeft size={17} />
+        Back to shipments
+      </Link>
+
+      <div className="sv-management-heading">
+
+        <div>
+          <h1>Shipment details</h1>
+          <p>
+            Order #{id}
+            {shipment && ` · ${shipment.orderNumber}`}
+          </p>
+        </div>
+
+        <button
+          className="sv-management-secondary"
+          disabled={saving || loading}
+          onClick={() => setRefreshKey(value => value + 1)}
+        >
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+
+      </div>
+
+      {error && (
+
+        <div className="sv-management-error">
+          {error}
+        </div>
+
+      )}
+
+      {loading ? (
+
+        <div className="sv-management-empty">
+          Loading shipment details...
+        </div>
+
+      ) : !error && shipment && (
+
+        <>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <Truck size={20} />
+              Delivery progress
+            </h3>
+
+            <div className="sv-shipment-progress">
+
+              {STAGES.map((stage, index) => (
+
+                <div
+                  key={stage}
+                  className={`sv-shipment-stage ${
+                    index <= currentStage ? 'completed' : ''
+                  } ${
+                    index === currentStage ? 'current' : ''
+                  }`}
+                >
+
+                  <span className="sv-shipment-stage-icon">
+
+                    {index <= currentStage ? (
+                      <CheckCircle2 size={24} />
+                    ) : (
+                      index + 1
+                    )}
+
+                  </span>
+
+                  <strong>
+                    {stage.replaceAll('_', ' ')}
+                  </strong>
+
+                  <small>
+
+                    {index === currentStage
+                      ? 'Current status'
+                      : index < currentStage
+                        ? 'Completed'
+                        : 'Pending'}
+
+                  </small>
+
+                </div>
+
+              ))}
+
+            </div>
+
+          </section>
+
+          <div className="sv-order-two-columns">
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <Truck size={20} />
+                Shipment information
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Shipment ID</span>
+                <strong>#{shipment.id}</strong>
+
+                <span>Order ID</span>
+
+                <Link
+                  className="sv-payment-link"
+                  to={`/admin/orders/${shipment.orderId}`}
+                >
+                  View Order #{shipment.orderId}
+                </Link>
+
+                <span>Tracking number</span>
+                <strong>{shipment.trackingNumber}</strong>
+
+                <span>Courier partner</span>
+                <strong>{shipment.courierName}</strong>
+
+                <span>Shipment status</span>
+
+                <StatusBadge status={shipment.status} />
+
+              </div>
+
+            </section>
+
+            <section className="sv-management-panel">
+
+              <h3>
+                <CalendarDays size={20} />
+                Delivery information
+              </h3>
+
+              <div className="sv-order-information">
+
+                <span>Estimated delivery date</span>
+
+                <strong>
+                  {shipment.estimatedDeliveryDate || '—'}
+                </strong>
+
+                <span>Current location</span>
+                <strong>{shipment.currentLocation}</strong>
+
+                <span>Shipment created at</span>
+                <strong>
+                  {formatDate(shipment.createdAt)}
+                </strong>
+
+                <span>Shipped at</span>
+                <strong>
+                  {formatDate(shipment.shippedAt)}
+                </strong>
+
+                <span>Delivered at</span>
+                <strong>
+                  {formatDate(shipment.deliveredAt)}
+                </strong>
+
+              </div>
+
+            </section>
+
+          </div>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <PackageCheck size={20} />
+              Manage shipment status
+            </h3>
+
+            {pending ? (
+
+              <div className="sv-shipment-warning">
+
+                <strong>Synchronization required</strong>
+
+                <p>
+                  Pending status: {shipment.pendingStatus}
+                </p>
+
+                <p>
+                  Complete the pending synchronization before
+                  making another status update.
+                </p>
+
+                <button
+                  className="sv-management-primary"
+                  disabled={saving}
+                  onClick={retrySynchronization}
+                >
+                  <RefreshCw size={17} />
+
+                  {saving
+                    ? 'Synchronizing...'
+                    : 'Retry synchronization'}
+                </button>
+
+              </div>
+
+            ) : shipment.status === 'DELIVERED' ? (
+
+              <div className="sv-shipment-success">
+
+                <CheckCircle2 size={25} />
+
+                <div>
+                  <strong>Shipment successfully delivered</strong>
+
+                  <p>
+                    The delivery process has been completed.
+                  </p>
+                </div>
+
+              </div>
+
+            ) : nextStatus && (
+
+              <form
+                className="sv-shipment-form"
+                onSubmit={updateStatus}
+              >
+
+                <label>
+                  Next shipment status
+
+                  <input
+                    value={nextStatus.replaceAll('_', ' ')}
+                    readOnly
+                  />
+
+                </label>
+
+                <label>
+                  Current location
+
+                  <input
+                    value={location}
+                    onChange={event =>
+                      setLocation(event.target.value)
+                    }
+                    placeholder="Enter current shipment location"
+                    required
+                  />
+
+                </label>
+
+                <label>
+                  Description
+
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={event =>
+                      setDescription(event.target.value)
+                    }
+                    maxLength={1000}
+                    placeholder="Enter delivery progress description"
+                  />
+
+                </label>
+
+                <div className="sv-shipment-form-actions">
+
+                  <button
+                    type="submit"
+                    className="sv-management-primary"
+                    disabled={saving}
+                  >
+                    <Truck size={18} />
+
+                    {saving
+                      ? 'Updating...'
+                      : `Mark as ${nextStatus.replaceAll('_', ' ')}`}
+                  </button>
+
+                </div>
+
+              </form>
+
+            )}
+
+          </section>
+
+          <section className="sv-management-panel">
+
+            <h3>
+              <History size={20} />
+              Tracking history
+            </h3>
+
+            {history.length === 0 ? (
+
+              <div className="sv-management-empty">
+                No tracking history available.
+              </div>
+
+            ) : (
+
+              <div className="sv-order-history">
+
+                {[...history].reverse().map(entry => (
+
+                  <div
+                    className="sv-order-history-item"
+                    key={entry.id}
+                  >
+
+                    <StatusBadge status={entry.status} />
+
+                    <p>{entry.description}</p>
+
+                    <div className="sv-shipment-location">
+                      <MapPin size={14} />
+                      {entry.location}
+                    </div>
+
+                    <small>
+                      {formatDate(entry.createdAt)}
+                    </small>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            )}
+
+          </section>
+
+        </>
+
+      )}
+
+    </div>
+  )
+} 
+===== AdminShipmentsPage.jsx ===== 
+import { useEffect, useState } from 'react'
+
+import {
+  Link,
+  useNavigate
+} from 'react-router-dom'
+
+import {
+  Truck,
+  Plus,
+  RefreshCw,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react'
+
+import { toast } from 'sonner'
+
+import { authApi, getErrorMessage } from '../../api/client'
+import { StatusBadge } from './AdminOrdersPage'
+
+import './AdminManagement.css'
+import './AdminOrders.css'
+import './AdminShipments.css'
+
+const SHIPMENT_STATUSES = [
+  'CONFIRMED',
+  'PROCESSING',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED'
+]
+
+function localDate(days = 0) {
+  const date = new Date()
+
+  date.setDate(date.getDate() + days)
+
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function initialForm() {
+  return {
+    orderId: '',
+    courierName: '',
+    estimatedDeliveryDate: localDate(4),
+    location: ''
+  }
+}
+
+export default function AdminShipmentsPage() {
+  const navigate = useNavigate()
+
+  const [data, setData] = useState(null)
+  const [status, setStatus] = useState('')
+  const [page, setPage] = useState(0)
+
+  const [pendingOnly, setPendingOnly] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [showCreate, setShowCreate] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+
+  const [form, setForm] = useState(initialForm)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    setLoading(true)
+    setError('')
+
+    const endpoint = pendingOnly
+      ? '/delivery/admin/pending'
+      : '/delivery/admin'
+
+    authApi.get(endpoint, {
+      params: {
+        page,
+        size: 10,
+        ...(!pendingOnly && status && { status })
+      },
+      signal: controller.signal
+    })
+      .then(response => {
+        if (!controller.signal.aborted) {
+          setData(response.data)
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setError(getErrorMessage(err))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+
+  }, [page, status, pendingOnly, refreshKey])
+
+  function updateField(event) {
+    const { name, value } = event.target
+
+    setForm(previous => ({
+      ...previous,
+      [name]: value
+    }))
+  }
+
+  function openCreate() {
+    setForm(initialForm())
+    setCreateError('')
+    setShowCreate(true)
+  }
+
+  async function createShipment(event) {
+    event.preventDefault()
+
+    if (creating) return
+
+    setCreating(true)
+    setCreateError('')
+
+    try {
+
+      const orderResponse = await authApi.get(
+        `/orders/admin/${Number(form.orderId)}`
+      )
+
+      const order = orderResponse.data
+
+      if (
+        order.status !== 'CONFIRMED' ||
+        order.paymentStatus !== 'PAID' ||
+        !order.inventoryConfirmed
+      ) {
+        throw new Error(
+          'Shipment creation requires a confirmed, paid order with confirmed inventory.'
+        )
+      }
+
+      const response = await authApi.post(
+        '/delivery/admin/shipments',
+        {
+          orderId: Number(form.orderId),
+          courierName: form.courierName.trim(),
+          estimatedDeliveryDate: form.estimatedDeliveryDate,
+          location: form.location.trim()
+        }
+      )
+
+      toast.success('Shipment created successfully.')
+
+      setShowCreate(false)
+
+      navigate(
+        `/admin/shipments/${response.data.orderId}`
+      )
+
+    } catch (err) {
+
+      setCreateError(getErrorMessage(err))
+
+    } finally {
+
+      setCreating(false)
+
+    }
+  }
+
+  const shipments = data?.content || []
+
+  return (
+    <div className="sv-management-page">
+
+      <div className="sv-management-heading">
+
+        <div>
+          <h1>Shipment management</h1>
+          <p>
+            Manage deliveries, tracking and shipment progress.
+          </p>
+        </div>
+
+        <button
+          className="sv-management-primary"
+          onClick={openCreate}
+        >
+          <Plus size={18} />
+          Create shipment
+        </button>
+
+      </div>
+
+      <div className="sv-order-stat">
+
+        <Truck size={30} />
+
+        <div>
+          <span>
+            {pendingOnly
+              ? 'Pending synchronizations'
+              : 'Matching shipments'}
+          </span>
+
+          <h2>{data?.totalElements ?? '—'}</h2>
+        </div>
+
+      </div>
+
+      <section className="sv-management-panel">
+
+        <div className="sv-shipment-toolbar">
+
+          <div className="sv-shipment-tabs">
+
+            <button
+              className={
+                pendingOnly
+                  ? 'sv-management-secondary'
+                  : 'sv-management-primary'
+              }
+              onClick={() => {
+                setPendingOnly(false)
+                setPage(0)
+              }}
+            >
+              All shipments
+            </button>
+
+            <button
+              className={
+                pendingOnly
+                  ? 'sv-management-primary'
+                  : 'sv-management-secondary'
+              }
+              onClick={() => {
+                setPendingOnly(true)
+                setStatus('')
+                setPage(0)
+              }}
+            >
+              Pending synchronization
+            </button>
+
+          </div>
+
+          <button
+            className="sv-management-secondary"
+            disabled={loading}
+            onClick={() => setRefreshKey(value => value + 1)}
+          >
+            <RefreshCw size={17} />
+            Refresh
+          </button>
+
+        </div>
+
+        {!pendingOnly && (
+
+          <div className="sv-order-filters">
+
+            <label>
+              Shipment status
+
+              <select
+                value={status}
+                onChange={event => {
+                  setStatus(event.target.value)
+                  setPage(0)
+                }}
+              >
+                <option value="">All statuses</option>
+
+                {SHIPMENT_STATUSES.map(value => (
+                  <option key={value} value={value}>
+                    {value.replaceAll('_', ' ')}
+                  </option>
+                ))}
+
+              </select>
+
+            </label>
+
+          </div>
+
+        )}
+
+        {error && (
+          <div className="sv-management-error">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+
+          <div className="sv-management-empty">
+            Loading shipments...
+          </div>
+
+        ) : error ? null : shipments.length === 0 ? (
+
+          <div className="sv-management-empty">
+            No matching shipments found.
+          </div>
+
+        ) : (
+
+          <div className="sv-management-table-wrapper">
+
+            <table className="sv-management-table">
+
+              <thead>
+                <tr>
+                  <th>Shipment</th>
+                  <th>Order</th>
+                  <th>Tracking number</th>
+                  <th>Courier</th>
+                  <th>Status</th>
+                  <th>Current location</th>
+                  <th>Estimated delivery</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {shipments.map(shipment => (
+
+                  <tr key={shipment.id}>
+
+                    <td>
+                      <strong>#{shipment.id}</strong>
+                    </td>
+
+                    <td>
+
+                      <Link
+                        className="sv-payment-link"
+                        to={`/admin/orders/${shipment.orderId}`}
+                      >
+                        #{shipment.orderId}
+                      </Link>
+
+                    </td>
+
+                    <td>
+                      <div className="sv-tracking-number">
+                        {shipment.trackingNumber}
+                      </div>
+                    </td>
+
+                    <td>{shipment.courierName}</td>
+
+                    <td>
+
+                      <StatusBadge
+                        status={shipment.status}
+                      />
+
+                      {shipment.synchronizationPending && (
+                        <div className="sv-order-number">
+                          Pending synchronization
+                        </div>
+                      )}
+
+                    </td>
+
+                    <td>{shipment.currentLocation}</td>
+
+                    <td>{shipment.estimatedDeliveryDate}</td>
+
+                    <td>
+
+                      <Link
+                        className="sv-management-edit"
+                        to={`/admin/shipments/${shipment.orderId}`}
+                      >
+                        <Eye size={15} />
+                        View
+                      </Link>
+
+                    </td>
+
+                  </tr>
+
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+        )}
+
+        {!loading && !error && (
+
+          <div className="sv-order-pagination">
+
+            <span>
+              {data?.totalElements || 0} total shipment(s)
+            </span>
+
+            <div>
+
+              <button
+                className="sv-management-secondary"
+                disabled={page === 0}
+                onClick={() => setPage(value => value - 1)}
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span>
+                Page {page + 1} of {data?.totalPages || 1}
+              </span>
+
+              <button
+                className="sv-management-secondary"
+                disabled={
+                  !data || page + 1 >= data.totalPages
+                }
+                onClick={() => setPage(value => value + 1)}
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </section>
+
+      {showCreate && (
+
+        <div className="sv-shipment-overlay">
+
+          <section
+            className="sv-shipment-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-shipment-heading"
+          >
+
+            <div className="sv-shipment-modal-header">
+
+              <h2 id="create-shipment-heading">
+                Create shipment
+              </h2>
+
+              <button
+                type="button"
+                className="sv-management-secondary"
+                aria-label="Close"
+                disabled={creating}
+                onClick={() => setShowCreate(false)}
+              >
+                <X size={20} />
+              </button>
+
+            </div>
+
+            <form
+              className="sv-shipment-form"
+              onSubmit={createShipment}
+            >
+
+              <label>
+                Order ID
+
+                <input
+                  type="number"
+                  name="orderId"
+                  value={form.orderId}
+                  onChange={updateField}
+                  min="1"
+                  step="1"
+                  required
+                />
+
+              </label>
+
+              <label>
+                Courier name
+
+                <input
+                  name="courierName"
+                  value={form.courierName}
+                  onChange={updateField}
+                  placeholder="Enter courier partner"
+                  required
+                />
+
+              </label>
+
+              <label>
+                Estimated delivery date
+
+                <input
+                  type="date"
+                  name="estimatedDeliveryDate"
+                  value={form.estimatedDeliveryDate}
+                  onChange={updateField}
+                  min={localDate()}
+                  required
+                />
+
+              </label>
+
+              <label>
+                Initial location
+
+                <input
+                  name="location"
+                  value={form.location}
+                  onChange={updateField}
+                  placeholder="Warehouse or dispatch centre"
+                  required
+                />
+
+              </label>
+
+              {createError && (
+
+                <div className="sv-management-error">
+                  {createError}
+                </div>
+
+              )}
+
+              <div className="sv-shipment-form-actions">
+
+                <button
+                  type="button"
+                  className="sv-management-secondary"
+                  disabled={creating}
+                  onClick={() => setShowCreate(false)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="sv-management-primary"
+                  disabled={creating}
+                >
+                  {creating
+                    ? 'Creating shipment...'
+                    : 'Create shipment'}
+                </button>
+
+              </div>
+
+            </form>
+
+          </section>
+
+        </div>
+
+      )}
+
+    </div>
+  )
+} 
+===== MyOrdersPage.jsx ===== 
+import { useEffect, useState } from 'react'
+
+import { Link } from 'react-router-dom'
+
+import {
+  ArrowLeft,
+  ArrowRight,
+  Package,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+  Truck
+} from 'lucide-react'
+
+import { orderApi } from '../../api/orderApi'
+import { getErrorMessage } from '../../api/client'
+import { formatPrice } from '../../utils/format'
+
+import './OrdersPage.css'
+
+const filters = [
+  { label: 'All orders', value: '' },
+
+  { label: 'Confirmed', value: 'CONFIRMED' },
+
+  { label: 'Processing', value: 'PROCESSING' },
+
+  { label: 'Shipped', value: 'SHIPPED' },
+
+  {
+    label: 'Out for delivery',
+    value: 'OUT_FOR_DELIVERY'
+  },
+
+  { label: 'Delivered', value: 'DELIVERED' },
+
+  {
+    label: 'Pending payment',
+    value: 'PENDING_PAYMENT'
+  },
+
+  {
+    label: 'Payment in progress',
+    value: 'PAYMENT_IN_PROGRESS'
+  },
+
+  { label: 'Cancelled', value: 'CANCELLED' }
+]
+
+export function statusLabel(status) {
+  return String(status || 'Unknown')
+    .toLowerCase()
+    .replaceAll('_', ' ')
+}
+
+export function orderDate(value) {
+  if (!value) return 'Unavailable'
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unavailable'
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(date)
+}
+
+export function StatusBadge({ status }) {
+  return (
+    <span
+      className={
+        `orders-status status-${String(status)
+          .toLowerCase()
+          .replaceAll('_', '-')}`
+      }
+    >
+      {statusLabel(status)}
+    </span>
+  )
+}
+
+export default function MyOrdersPage() {
+  const [status, setStatus] = useState('')
+
+  const [page, setPage] = useState(0)
+
+  const [revision, setRevision] = useState(0)
+
+  const [result, setResult] = useState(null)
+
+  const requestKey =
+    `${status}-${page}-${revision}`
+
+  const loading =
+    result?.key !== requestKey
+
+  const data = loading
+    ? null
+    : result?.data
+
+  const error = loading
+    ? ''
+    : result?.error
+
+  const orders = data?.content || []
+
+  useEffect(() => {
+    let active = true
+
+    orderApi.getOrders({
+      status,
+      page,
+      size: 6
+    })
+
+      .then(response => {
+
+        if (!active) return
+
+        setResult({
+          key: requestKey,
+          data: response.data,
+          error: ''
+        })
+
+      })
+
+      .catch(requestError => {
+
+        if (!active) return
+
+        setResult({
+          key: requestKey,
+          data: null,
+          error: getErrorMessage(requestError)
+        })
+
+      })
+
+    return () => {
+      active = false
+    }
+
+  }, [status, page, requestKey])
+
+  function changeFilter(event) {
+    setStatus(event.target.value)
+
+    setPage(0)
+  }
+
+  function refreshOrders() {
+    setRevision(value => value + 1)
+  }
+
+  return (
+    <main className="storefront orders-page">
+
+      <Link
+        to="/account"
+        className="orders-back"
+      >
+
+        <ArrowLeft size={18} />
+
+        Back to account
+
+      </Link>
+
+      <div className="orders-heading">
+
+        <div>
+
+          <h1>My orders</h1>
+
+          <p>
+            View and manage your purchases.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          className="orders-secondary-button"
+          onClick={refreshOrders}
+          disabled={loading}
+        >
+
+          <RefreshCw size={17} />
+
+          Refresh
+
+        </button>
+
+      </div>
+
+      <div className="orders-toolbar">
+
+        <span>
+
+          {loading
+            ? 'Loading orders...'
+            : error
+              ? 'Unable to load orders'
+              : `${data?.totalElements || 0} orders found`
+          }
+
+        </span>
+
+        <select
+          value={status}
+          onChange={changeFilter}
+          aria-label="Filter orders by status"
+        >
+
+          {filters.map(filter => (
+
+            <option
+              key={filter.value}
+              value={filter.value}
+            >
+              {filter.label}
+            </option>
+
+          ))}
+
+        </select>
+
+      </div>
+
+      {loading ? (
+
+        <div className="orders-empty">
+
+          Loading your orders...
+
+        </div>
+
+      ) : error ? (
+
+        <div className="orders-empty">
+
+          <p role="alert">
+            {error}
+          </p>
+
+          <button
+            type="button"
+            className="orders-secondary-button"
+            onClick={refreshOrders}
+          >
+
+            Try again
+
+          </button>
+
+        </div>
+
+      ) : orders.length === 0 ? (
+
+        <div className="orders-empty">
+
+          <Package size={52} />
+
+          <h2>No orders found</h2>
+
+          <p>
+
+            {status
+              ? 'Try a different order status.'
+              : 'Your purchases will appear here.'
+            }
+
+          </p>
+
+          <Link
+            to="/"
+            className="orders-primary-button"
+          >
+
+            <ShoppingBag size={18} />
+
+            Continue shopping
+
+          </Link>
+
+        </div>
+
+      ) : (
+
+        <div className="orders-grid">
+
+          {orders.map(order => {
+
+            const canTrack =
+
+              order.status !== 'CANCELLED' &&
+
+              (
+                order.paymentStatus === 'PAID' ||
+
+                [
+                  'CONFIRMED',
+                  'PROCESSING',
+                  'SHIPPED',
+                  'OUT_FOR_DELIVERY',
+                  'DELIVERED'
+                ].includes(order.status)
+              )
+
+            return (
+
+              <article
+                className="order-card"
+                key={order.id}
+              >
+
+                <div className="order-card-header">
+
+                  <div className="order-card-title">
+
+                    <span className="order-card-icon">
+
+                      <Package size={24} />
+
+                    </span>
+
+                    <div>
+
+                      <h3>Order #{order.id}</h3>
+
+                      <p>
+                        {orderDate(order.createdAt)}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                  <StatusBadge
+                    status={order.status}
+                  />
+
+                </div>
+
+                <div className="order-card-number">
+
+                  <small>Order number</small>
+
+                  <strong>
+                    {order.orderNumber}
+                  </strong>
+
+                </div>
+
+                <div className="order-card-data">
+
+                  <div>
+
+                    <small>Products</small>
+
+                    <strong>
+                      {order.totalItems ?? '—'}
+                    </strong>
+
+                  </div>
+
+                  <div>
+
+                    <small>Payment</small>
+
+                    <StatusBadge
+                      status={order.paymentStatus}
+                    />
+
+                  </div>
+
+                  <div>
+
+                    <small>Total amount</small>
+
+                    <strong className="order-card-price">
+
+                      {formatPrice(
+                        order.totalAmount
+                      )}
+
+                    </strong>
+
+                  </div>
+
+                </div>
+
+                <div className="order-card-actions">
+
+                  <Link
+                    to={`/orders/${order.id}`}
+                    className="orders-primary-button"
+                  >
+
+                    View order details
+
+                    <ArrowRight size={17} />
+
+                  </Link>
+
+                  {canTrack && (
+
+                    <Link
+                      to={`/orders/${order.id}/tracking`}
+                      className="orders-secondary-button"
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        marginTop: '10px'
+                      }}
+                    >
+
+                      <Truck size={19} />
+
+                      Track order
+
+                    </Link>
+
+                  )}
+
+                </div>
+
+              </article>
+
+            )
+
+          })}
+
+        </div>
+
+      )}
+
+      {!loading &&
+        !error &&
+        data?.totalPages > 1 && (
+
+        <div className="orders-pagination">
+
+          <button
+            type="button"
+            disabled={page === 0}
+            onClick={() =>
+              setPage(value => value - 1)
+            }
+          >
+
+            <ChevronLeft size={18} />
+
+            Previous
+
+          </button>
+
+          <span>
+
+            Page {page + 1} of {data.totalPages}
+
+          </span>
+
+          <button
+            type="button"
+            disabled={
+              page >= data.totalPages - 1
+            }
+            onClick={() =>
+              setPage(value => value + 1)
+            }
+          >
+
+            Next
+
+            <ChevronRight size={18} />
+
+          </button>
+
+        </div>
+
+      )}
+
+    </main>
+  )
+}src\App.jsx:37:import MyOrdersPage from './pages/customer/MyOrdersPage'
+src\App.jsx:54:import AdminOrdersPage from './pages/admin/AdminOrdersPage'
+src\App.jsx:155:                    element={<AdminOrdersPage />}
+src\App.jsx:311:                        <MyOrdersPage />
+src\pages\admin\AdminOrderDetailsPage.jsx:19:} from './AdminOrdersPage'
+src\pages\admin\AdminOrdersPage.jsx:84:export default function AdminOrdersPage() {
+src\pages\admin\AdminPaymentDetailsPage.jsx:16:import { formatMoney, formatDate } from './AdminOrdersPage'
+src\pages\admin\AdminPaymentsPage.jsx:15:import { formatMoney, formatDate } from './AdminOrdersPage'
+src\pages\admin\AdminShipmentDetailsPage.jsx:22:} from './AdminOrdersPage'
+src\pages\admin\AdminShipmentsPage.jsx:21:import { StatusBadge } from './AdminOrdersPage'
+src\pages\customer\MyOrdersPage.jsx:87:export default function MyOrdersPage() {
+src\pages\customer\OrderDetailsPage.jsx:34:} from './MyOrdersPage'
+src\pages\customer\OrderTrackingPage.jsx:29:} from './MyOrdersPage'

@@ -1,0 +1,64 @@
+.student-panel {
+  background-color: white;
+  padding: 24px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  margin-top: 20px;
+}
+
+h2 {
+  color: #172554;
+  margin-top: 0;
+}
+
+.success {
+  background-color: #dcfce7;
+  color: #166534;
+  padding: 15px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 14px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+th {
+  background-color: #f1f5f9;
+}
+
+.pass {
+  color: #166534;
+  background-color: #dcfce7;
+  padding: 6px 12px;
+  border-radius: 5px;
+}
+
+.fail {
+  color: #991b1b;
+  background-color: #fee2e2;
+  padding: 6px 12px;
+  border-radius: 5px;
+}
+
+.timer-message {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  padding: 15px;
+  border-radius: 6px;
+  margin-top: 20px;
+}

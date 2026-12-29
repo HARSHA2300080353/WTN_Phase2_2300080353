@@ -1,0 +1,15 @@
+.header {
+  background-color: #172554;
+  color: white;
+  padding: 24px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+}
+
+p {
+  color: #cbd5e1;
+  margin-bottom: 0;
+}

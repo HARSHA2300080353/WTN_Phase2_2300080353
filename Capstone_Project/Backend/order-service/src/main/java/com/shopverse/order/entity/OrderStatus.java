@@ -1,0 +1,18 @@
+package com.shopverse.order.entity;
+
+public enum OrderStatus {
+
+    RESERVING,
+    RESERVATION_FAILED,
+    RELEASE_PENDING,
+    PENDING_PAYMENT,
+    PAYMENT_IN_PROGRESS,
+    PAYMENT_CONFIRMING,
+    CONFIRMED,
+    PROCESSING,
+    SHIPPED,
+    OUT_FOR_DELIVERY,
+    DELIVERED,
+    CANCELLED,
+    PAYMENT_FAILED
+}

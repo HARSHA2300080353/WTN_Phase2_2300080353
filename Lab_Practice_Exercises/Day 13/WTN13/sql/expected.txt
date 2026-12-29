@@ -1,0 +1,9 @@
+Asha
+Ravi
+Asha	Java	95
+Ravi	SQL	85
+Java	85
+SQL	85
+Meera
+CSE	2
+ECE	1

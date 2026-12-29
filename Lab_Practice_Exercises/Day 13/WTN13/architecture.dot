@@ -1,0 +1,21 @@
+digraph Day13 {
+ graph [rankdir=TB, bgcolor="white", pad=0.35, nodesep=0.48, ranksep=0.72, fontname="DejaVu Sans", fontsize=22, label="Day 13   |   Student Management", labelloc=t];
+ node [shape=box, style="rounded,filled", fillcolor="#E4F1FF", color="#4178A6", fontname="DejaVu Sans", margin="0.19,0.13"];
+ edge [fontname="DejaVu Sans", fontsize=10, color="#456381", fontcolor="#274663"];
+ client [label="Postman / verification"];
+ gateway [label="API Gateway   18080", fillcolor="#143451",fontcolor=white];
+ registry [label="Eureka   18761"];
+ students [label="Student registration   18081"];
+ courses [label="Courses   18082"];
+ marks [label="Marks   18083"];
+ kafka [label="Kafka   /   student-events",fillcolor="#FFF1D6",color="#CF902B"];
+ db [label="MySQL   /   campus",shape=cylinder,fillcolor="#DDF6ED",color="#278871"];
+ client -> gateway [label="HTTP"];
+ gateway -> registry [label="discovery",style=dashed];
+ gateway -> {courses students marks};
+ {rank=same; courses; students; marks;}
+ courses -> students [dir=back,label="Resilience4J"];
+ students -> kafka [label="outbox"];
+ kafka -> marks [label="registration"];
+ courses -> db; students -> db; marks -> db;
+}

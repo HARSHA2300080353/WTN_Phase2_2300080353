@@ -1,0 +1,265 @@
+<div class="container">
+
+  <header class="header">
+    <h1>Student Management System</h1>
+    <p>Angular Directives and Pipes</p>
+  </header>
+
+  <section class="statistics">
+
+    <div class="stat-card">
+      <h3>Displayed Students</h3>
+      <strong>{{ filteredStudents.length }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <h3>Passed Students</h3>
+      <strong>{{ passedStudents }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <h3>Failed Students</h3>
+      <strong>{{ failedStudents }}</strong>
+    </div>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Department Filter</h2>
+
+    <label for="department">
+      Select Department
+    </label>
+
+    <div class="filter">
+
+      <select
+        id="department"
+        [(ngModel)]="selectedDepartment"
+      >
+
+        @for (department of departments; track department) {
+
+          <option [value]="department">
+            {{ department }}
+          </option>
+
+        }
+
+      </select>
+
+      <button (click)="resetFilter()">
+        Reset Filter
+      </button>
+
+    </div>
+
+    <!-- Exercise 1: @switch -->
+
+    <div class="department-message">
+
+      @switch (selectedDepartment) {
+
+        @case ('All') {
+          <p>Displaying students from all departments.</p>
+        }
+
+        @case ('CSE') {
+          <p>Computer Science and Engineering</p>
+        }
+
+        @case ('AI & DS') {
+          <p>Artificial Intelligence and Data Science</p>
+        }
+
+        @case ('ECE') {
+          <p>Electronics and Communication Engineering</p>
+        }
+
+        @case ('IT') {
+          <p>Information Technology</p>
+        }
+
+        @case ('EEE') {
+          <p>Electrical and Electronics Engineering</p>
+        }
+
+        @default {
+          <p>Select a valid department.</p>
+        }
+
+      }
+
+    </div>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Student List</h2>
+
+    <!-- Exercise 1: @if -->
+
+    @if (filteredStudents.length > 0) {
+
+      <div class="table-wrapper">
+
+        <table>
+
+          <thead>
+
+          <tr>
+            <th>ID</th>
+            <th>Student Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Admission Date</th>
+            <th>Fees</th>
+            <th>Marks</th>
+            <th>Result</th>
+          </tr>
+
+          </thead>
+
+          <tbody>
+
+          <!-- Exercise 1: @for -->
+
+            @for (student of filteredStudents; track student.id) {
+
+              <tr>
+
+                <td>{{ student.id }}</td>
+
+                <!-- UpperCasePipe -->
+
+                <td>{{ student.name | uppercase }}</td>
+
+                <!-- LowerCasePipe -->
+
+                <td>{{ student.email | lowercase }}</td>
+
+                <td>{{ student.department }}</td>
+
+                <!-- DatePipe -->
+
+                <td>
+                  {{ student.admissionDate | date:'dd MMM yyyy' }}
+                </td>
+
+                <!-- CurrencyPipe -->
+
+                <td>
+                  {{ student.fees | currency:'INR':'symbol':'1.2-2' }}
+                </td>
+
+                <!-- DecimalPipe and ngStyle -->
+
+                <td>
+
+                  <span
+                    [ngStyle]="{
+                      'color': student.marks >= 40
+                        ? '#15803d'
+                        : '#dc2626',
+                      'font-weight': 'bold'
+                    }"
+                  >
+                    {{ student.marks | number:'1.2-2' }}
+                  </span>
+
+                </td>
+
+                <!-- Exercise 3: ngClass -->
+
+                <td>
+
+                  <span
+                    [ngClass]="{
+                      'pass': student.marks >= 40,
+                      'fail': student.marks < 40
+                    }"
+                  >
+
+                    @if (student.marks >= 40) {
+
+                      Pass
+
+                    } @else {
+
+                      Fail
+
+                    }
+
+                  </span>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    } @else {
+
+      <div class="empty">
+        No students found in this department.
+      </div>
+
+    }
+
+    <p class="count">
+      Showing {{ filteredStudents.length }}
+      of {{ students.length }} students
+    </p>
+
+  </section>
+
+  <!-- Exercise 4: Built-in Pipes -->
+
+  <section class="panel">
+
+    <h2>Built-in Pipes Demonstration</h2>
+
+    <div class="pipe-grid">
+
+      <div class="pipe-card">
+        <h3>UpperCasePipe</h3>
+        <p>{{ 'Rahul Sharma' | uppercase }}</p>
+      </div>
+
+      <div class="pipe-card">
+        <h3>LowerCasePipe</h3>
+        <p>{{ 'RAHUL@EXAMPLE.COM' | lowercase }}</p>
+      </div>
+
+      <div class="pipe-card">
+        <h3>DatePipe</h3>
+        <p>{{ '2026-07-10' | date:'dd MMM yyyy' }}</p>
+      </div>
+
+      <div class="pipe-card">
+        <h3>CurrencyPipe</h3>
+        <p>{{ 45000 | currency:'INR':'symbol':'1.2-2' }}</p>
+      </div>
+
+      <div class="pipe-card">
+        <h3>DecimalPipe</h3>
+        <p>{{ 85.567 | number:'1.2-2' }}</p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <footer>
+    WTN Day 26 - Angular Directives and Pipes
+  </footer>
+
+</div>

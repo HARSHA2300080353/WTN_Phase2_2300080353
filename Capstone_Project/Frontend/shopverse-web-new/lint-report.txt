@@ -1,0 +1,177 @@
+
+> shopverse-web-new@0.0.0 lint
+> eslint .
+
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\context\NotificationContext.jsx
+   86:6   warning  React Hook useCallback has an unnecessary dependency: 'userId'. Either exclude it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              react-hooks/exhaustive-deps
+   90:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  88 |   useEffect(() => {
+  89 |
+> 90 |     setUnreadCount(0)
+     |     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  91 |
+  92 |     refreshUnreadCount()
+  93 |  react-hooks/set-state-in-effect
+  142:17  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-refresh/only-export-components
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\context\WishlistProvider.jsx
+  88:5  error  Parsing error: Missing catch or finally clause
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminCustomersPage.jsx
+  137:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  135 |     const controller = new AbortController()
+  136 |
+> 137 |     setOrderLoading(true)
+      |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  138 |     setOrderError('')
+  139 |
+  140 |     adminCustomerApi.getOrders(  react-hooks/set-state-in-effect
+  400:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  398 |     const controller = new AbortController()
+  399 |
+> 400 |     setLoading(true)
+      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  401 |     setError('')
+  402 |
+  403 |     adminCustomerApi.getCustomers(              react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminInventoryPage.jsx
+  214:9  error  The value assigned to 'numberOfPages' is not used in subsequent statements  no-useless-assignment
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminNotificationsPage.jsx
+  79:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  77 |     const controller = new AbortController()
+  78 |
+> 79 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  80 |     setError('')
+  81 |     setSelected(null)
+  82 |  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminOrderDetailsPage.jsx
+  35:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  33 |     const controller = new AbortController()
+  34 |
+> 35 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  36 |     setError('')
+  37 |
+  38 |     authApi.get(`/orders/admin/${id}`, {  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminOrdersPage.jsx
+  41:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  48:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminPaymentDetailsPage.jsx
+  46:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  44 |     const controller = new AbortController()
+  45 |
+> 46 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  47 |     setError('')
+  48 |
+  49 |     async function loadDetails() {  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminPaymentsPage.jsx
+  59:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  57 |     const controller = new AbortController()
+  58 |
+> 59 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  60 |     setError('')
+  61 |
+  62 |     authApi.get('/payments/admin', {  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminShipmentDetailsPage.jsx
+  61:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  59 |     const controller = new AbortController()
+  60 |
+> 61 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  62 |     setError('')
+  63 |
+  64 |     async function loadDetails() {  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\admin\AdminShipmentsPage.jsx
+  78:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  76 |     const controller = new AbortController()
+  77 |
+> 78 |     setLoading(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  79 |     setError('')
+  80 |
+  81 |     const endpoint = pendingOnly  react-hooks/set-state-in-effect
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\customer\CheckoutPage.jsx
+  21:3  error  'CreditCard' is defined but never used  no-unused-vars
+
+C:\Users\ShopVerse\frontend\shopverse-web-new\src\pages\customer\MyOrdersPage.jsx
+  51:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  57:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+✖ 18 problems (17 errors, 1 warning)
+

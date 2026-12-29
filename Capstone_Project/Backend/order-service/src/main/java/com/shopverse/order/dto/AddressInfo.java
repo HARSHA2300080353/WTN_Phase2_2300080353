@@ -1,0 +1,15 @@
+package com.shopverse.order.dto;
+
+public record AddressInfo(
+        Long id,
+        Long userId,
+        String fullName,
+        String phone,
+        String addressLine,
+        String city,
+        String state,
+        String postalCode,
+        String country,
+        String addressType,
+        boolean defaultAddress) {
+}

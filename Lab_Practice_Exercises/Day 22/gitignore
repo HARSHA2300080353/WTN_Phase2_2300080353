@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+.idea/
+.vscode/
+data/
+*.mv.db
+*.trace.db
+*.log
+.env

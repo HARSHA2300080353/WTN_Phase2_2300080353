@@ -1,0 +1,127 @@
+<div class="container">
+
+  <header class="header">
+
+    <h1>Student Management System</h1>
+
+    <p>
+      Angular Nested Components and Component Communication
+    </p>
+
+  </header>
+
+  <section class="panel">
+
+    <h2>Parent Component</h2>
+
+    <p>
+      ParentComponent contains student information
+      and passes it to the ChildComponent using Input.
+    </p>
+
+    <div class="parent-data">
+
+      <p><strong>Student ID:</strong> {{ firstStudent.id }}</p>
+
+      <p><strong>Name:</strong> {{ firstStudent.name }}</p>
+
+      <p><strong>Department:</strong> {{ firstStudent.department }}</p>
+
+    </div>
+
+    <!-- Parent to Child and Child to Parent -->
+
+    <app-child
+      [student]="firstStudent"
+      (studentSelected)="receiveStudent($event, 'Child Component')"
+    >
+    </app-child>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Selected Student - Parent Component</h2>
+
+    @if (selectedStudent) {
+
+      <div class="selected-student">
+
+        <h3>Student received successfully!</h3>
+
+        <p>
+          <strong>Received From:</strong>
+          {{ selectionSource }}
+        </p>
+
+        <p>
+          <strong>Student ID:</strong>
+          {{ selectedStudent.id }}
+        </p>
+
+        <p>
+          <strong>Name:</strong>
+          {{ selectedStudent.name }}
+        </p>
+
+        <p>
+          <strong>Department:</strong>
+          {{ selectedStudent.department }}
+        </p>
+
+        <p>
+          <strong>Email:</strong>
+          {{ selectedStudent.email }}
+        </p>
+
+        <p>
+          <strong>Marks:</strong>
+          {{ selectedStudent.marks }}
+        </p>
+
+        <button
+          class="clear"
+          (click)="clearSelection()"
+        >
+          Clear Selection
+        </button>
+
+      </div>
+
+    } @else {
+
+      <p class="empty">
+        No student selected. Select a student to display details.
+      </p>
+
+    }
+
+  </section>
+
+  <section class="panel">
+
+    <h2>Reusable Student Cards</h2>
+
+    <p>Total Students: {{ students.length }}</p>
+
+    <div class="card-grid">
+
+      @for (student of students; track student.id) {
+
+        <app-student-card
+          [student]="student"
+          (studentSelected)="receiveStudent($event, 'Student Card Component')"
+        >
+        </app-student-card>
+
+      }
+
+    </div>
+
+  </section>
+
+  <footer>
+    WTN Day 27 - Angular Component Communication
+  </footer>
+
+</div>

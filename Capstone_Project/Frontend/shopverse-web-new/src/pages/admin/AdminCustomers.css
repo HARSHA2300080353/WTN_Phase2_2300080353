@@ -1,0 +1,270 @@
+.ac-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #0f172a;
+}
+
+.ac-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ac-heading h1 {
+  font-size: 30px;
+  margin: 0 0 8px;
+  font-weight: 750;
+}
+
+.ac-heading p,
+.ac-stat p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.ac-stat {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  width: min(100%, 340px);
+}
+
+.ac-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.ac-stat strong {
+  display: block;
+  font-size: 30px;
+  margin-top: 4px;
+}
+
+.ac-panel {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+}
+
+.ac-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  font-size: 18px;
+}
+
+.ac-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.ac-search-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  width: min(100%, 380px);
+  min-width: 0;
+  color: #64748b;
+}
+
+.ac-search-input input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  background: transparent;
+}
+
+.ac-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ac-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ac-button,
+.ac-pagination button {
+  background: white;
+  color: #334155;
+  border: 1px solid #dbe1e8;
+}
+
+.ac-primary {
+  background: #2563eb;
+  color: white;
+  border: 1px solid #2563eb;
+}
+
+.ac-view {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.ac-back {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+}
+
+.ac-table-wrap {
+  overflow-x: auto;
+}
+
+.ac-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.ac-table th {
+  background: #f8fafc;
+  padding: 15px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.ac-table td {
+  padding: 20px 15px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ac-table td small {
+  display: block;
+  color: #64748b;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+.ac-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.ac-badge {
+  display: inline-block;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ac-table-footer,
+.ac-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.ac-table-footer {
+  margin-top: 22px;
+}
+
+.ac-pagination {
+  margin-top: 14px;
+}
+
+.ac-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ac-panel dt {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 16px;
+}
+
+.ac-panel dd {
+  margin: 5px 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ac-address {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.ac-address p {
+  font-size: 14px;
+  margin: 8px 0;
+  color: #475569;
+}
+
+.ac-address .ac-badge {
+  margin-left: 10px;
+}
+
+.ac-empty {
+  padding: 42px 15px;
+  text-align: center;
+  color: #64748b;
+}
+
+.ac-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .ac-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ac-panel {
+    padding: 16px;
+  }
+
+  .ac-heading h1 {
+    font-size: 25px;
+  }
+}
