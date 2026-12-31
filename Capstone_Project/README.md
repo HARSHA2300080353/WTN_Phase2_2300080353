@@ -226,7 +226,7 @@ npm run build
 
 The production frontend is generated in `dist/`. A production deployment must serve those static files with SPA route fallback and route `/api` to the gateway via an appropriate reverse proxy. The Vite development proxy is not a production reverse proxy. This project has local build artifacts and a development launcher; public cloud deployment has not been verified.
 
-### Measured frontend optimization (28 December 2026)
+### Measured frontend optimization 
 
 |Metric|Earlier build|Latest build|
 |-|-:|-:|
