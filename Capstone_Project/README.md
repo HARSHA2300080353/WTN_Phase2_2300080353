@@ -1,3 +1,4 @@
+# WTN Phase 2 Capstone – ShopVerse
 # ShopVerse
 
 **Online Shopping and E-Commerce Platform**  
