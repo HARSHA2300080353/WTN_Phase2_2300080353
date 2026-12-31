@@ -275,7 +275,11 @@ All public/customer/admin API requests go through the gateway at port 8080. Auth
 
 A successful local demo does not certify commercial production readiness. Retain test evidence, review complete secrets exposure/Git history before sharing, and verify concurrency, cross-customer authorization, payment retry, stock consistency and restart behavior during final acceptance.
 
-## 14\. Documentation status
+## 📖 Website Demo & User Guide
+
+[View Complete ShopVerse User Guide](./SHOPVERSE_USER_GUIDE.md)
+
+
 
 
 
